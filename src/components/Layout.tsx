@@ -49,25 +49,42 @@ function BrandMark(): ReactNode {
   );
 }
 
-const ITEMS: { key: PageKey; label: string; icon: string }[] = [
+// Each tab carries its own page accent so the navbar echoes the room you are in.
+const ITEMS: { key: PageKey; label: string; icon: string; active: string }[] = [
   {
     key: 'focus',
     label: 'Focus',
     icon: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
+    active: 'bg-lake-100/80 text-lake-700 dark:bg-lake-950/60 dark:text-lake-200',
   },
   {
     key: 'goals',
     label: 'Goals',
     icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 4a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z',
+    active: 'bg-amber-100/80 text-amber-800 dark:bg-amber-950/50 dark:text-amber-200',
   },
-  { key: 'today', label: 'Today', icon: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10' },
-  { key: 'stats', label: 'Stats', icon: 'M4 20V10M10 20V4M16 20v-8M22 20H2' },
-  { key: 'reflection', label: 'Reflect', icon: 'M20 13A8 8 0 0 1 11 4a6.5 6.5 0 0 0 9 9Z' },
+  {
+    key: 'today',
+    label: 'Today',
+    icon: 'M3 12l9-8 9 8M5 10v10h5v-6h4v6h5V10',
+    active: 'bg-sage-100/80 text-sage-700 dark:bg-emerald-950/50 dark:text-emerald-300',
+  },
+  {
+    key: 'stats',
+    label: 'Stats',
+    icon: 'M4 20V10M10 20V4M16 20v-8M22 20H2',
+    active: 'bg-ember-100/80 text-ember-700 dark:bg-ember-950/50 dark:text-ember-200',
+  },
+  {
+    key: 'reflection',
+    label: 'Reflect',
+    icon: 'M20 13A8 8 0 0 1 11 4a6.5 6.5 0 0 0 9 9Z',
+    active: 'bg-dusk-100/80 text-dusk-700 dark:bg-dusk-950/50 dark:text-dusk-200',
+  },
 ];
 
-// One nav language for both breakpoints: same colours, radii and hover states.
+// One nav language for both breakpoints: same radii, hover states, and per-page accents.
 const NAV_ITEM = 'flex items-center justify-center gap-0.5 rounded-xl font-bold transition-colors';
-const NAV_ACTIVE = 'bg-cream-200/80 text-sage-700 dark:bg-slate-800 dark:text-emerald-300';
 const NAV_IDLE = 'text-ink-500 hover:bg-cream-200/50 dark:text-slate-400 dark:hover:bg-slate-900';
 
 /** Main layout shell wrapping all page routes with top nav and settings drawer */
@@ -122,7 +139,7 @@ export function Layout({ page, onNavigate, dark, onToggleDark, hud, children }: 
                     type="button"
                     onClick={() => onNavigate(it.key)}
                     aria-current={active ? 'page' : undefined}
-                    className={`${NAV_ITEM} min-h-[44px] shrink-0 whitespace-nowrap px-3.5 text-sm ${active ? NAV_ACTIVE : NAV_IDLE}`}
+                    className={`${NAV_ITEM} min-h-[44px] shrink-0 whitespace-nowrap px-3.5 text-sm ${active ? it.active : NAV_IDLE}`}
                   >
                     <Icon d={it.icon} />
                     <span>{it.label}</span>
@@ -160,7 +177,7 @@ export function Layout({ page, onNavigate, dark, onToggleDark, hud, children }: 
                 type="button"
                 onClick={() => onNavigate(it.key)}
                 aria-current={active ? 'page' : undefined}
-                className={`${NAV_ITEM} min-h-[52px] flex-1 flex-col gap-0.5 text-[11px] ${active ? NAV_ACTIVE : NAV_IDLE}`}
+                className={`${NAV_ITEM} min-h-[52px] flex-1 flex-col gap-0.5 text-[11px] ${active ? it.active : NAV_IDLE}`}
               >
                 <Icon d={it.icon} />
                 <span>{it.label}</span>
