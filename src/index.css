@@ -1,7 +1,7 @@
 /**
  * Global Stylesheet & Design Tokens
  * Sets up Tailwind CSS v4, custom color themes (sage, cream, pine, summit, lake,
- * dusk, ink), dark mode variant, typography, and utility classes.
+ * dusk, ember, ink), dark mode variant, typography, and utility classes.
  */
 
 @import 'tailwindcss';
@@ -50,6 +50,19 @@
   --color-dusk-800: #53395c;
   --color-dusk-900: #46324d;
   --color-dusk-950: #2b1f31;
+  /* Ember coral accent: the stats room reads as its own space without
+     stealing the amber used for goals. */
+  --color-ember-50: #fbf3f1;
+  --color-ember-100: #f7e1dc;
+  --color-ember-200: #eec4ba;
+  --color-ember-300: #e09e8f;
+  --color-ember-400: #cf7864;
+  --color-ember-500: #bd5b46;
+  --color-ember-600: #a54835;
+  --color-ember-700: #873a2c;
+  --color-ember-800: #6f3228;
+  --color-ember-900: #5d2d25;
+  --color-ember-950: #321611;
   /* Readable secondary text (>= 4.5:1 on cream). */
   --color-ink-500: #6b6355;
   --color-ink-600: #524b3f;

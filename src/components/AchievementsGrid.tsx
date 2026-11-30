@@ -152,7 +152,7 @@ export function AchievementsGrid({
                       >
                         <div
                           className={`h-full rounded-full ${
-                            a.unlocked ? TIER_BAR[a.tier] : 'bg-sage-400 dark:bg-emerald-500'
+                            a.unlocked ? TIER_BAR[a.tier] : 'bg-ember-400 dark:bg-ember-300'
                           }`}
                           style={{
                             width: `${Math.min(100, Math.round((a.current / a.target) * 100))}%`,

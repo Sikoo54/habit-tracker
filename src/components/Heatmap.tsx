@@ -15,10 +15,10 @@ const DAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
 
 const LEVEL_CLS = [
   'bg-cream-200/70 dark:bg-slate-800',
-  'bg-sage-100 dark:bg-emerald-950',
-  'bg-sage-500/45 dark:bg-emerald-800',
-  'bg-sage-500/75 dark:bg-emerald-600',
-  'bg-sage-600 dark:bg-emerald-400',
+  'bg-ember-100 dark:bg-ember-950',
+  'bg-ember-500/40 dark:bg-ember-800',
+  'bg-ember-500/70 dark:bg-ember-600',
+  'bg-ember-600 dark:bg-ember-400',
 ] as const;
 
 /** Hovered square and where its tooltip should sit. */
@@ -66,7 +66,7 @@ export function Heatmap({ habits, checkins, attendance, today, onSelectDay }: Pr
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="section-title text-slate-400 dark:text-slate-500">Activity · past year</h2>
+        <h2 className="section-title text-ember-600 dark:text-ember-300">Activity · past year</h2>
         <span className="text-xs font-medium text-ink-500 tabular-nums dark:text-slate-400">
           {map.totalActiveDays} active {map.totalActiveDays === 1 ? 'day' : 'days'}
         </span>
@@ -138,7 +138,7 @@ export function Heatmap({ habits, checkins, attendance, today, onSelectDay }: Pr
                       }}
                       onMouseLeave={() => setHover(null)}
                       onBlur={() => setHover(null)}
-                      className={`h-[14px] w-[14px] rounded-[3px] transition-transform hover:scale-125 hover:ring-2 hover:ring-sage-600 focus-visible:ring-2 focus-visible:ring-sage-600 dark:hover:ring-emerald-300 dark:focus-visible:ring-emerald-300 ${LEVEL_CLS[c.level]}`}
+                      className={`h-[14px] w-[14px] rounded-[3px] transition-transform hover:scale-125 hover:ring-2 hover:ring-ember-600 focus-visible:ring-2 focus-visible:ring-ember-600 dark:hover:ring-ember-300 dark:focus-visible:ring-ember-300 ${LEVEL_CLS[c.level]}`}
                     />
                   ),
                 )}
