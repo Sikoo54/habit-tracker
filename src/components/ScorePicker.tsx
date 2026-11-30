@@ -1,7 +1,7 @@
 /**
  * Score Picker Component
  * 1-to-5 radio button selector for rating mood and energy levels
- * during daily reflection.
+ * during daily reflection, tinted with the reflection dusk accent.
  */
 
 import type { ReactNode } from 'react';
@@ -27,8 +27,8 @@ export function ScorePicker({ label, value, onChange }: Props): ReactNode {
             onClick={() => onChange(value === n ? null : n)}
             className={`min-h-[44px] min-w-[44px] rounded-xl border text-lg ${
               value === n
-                ? 'border-sage-600 bg-sage-500 text-white dark:border-emerald-400 dark:bg-emerald-500'
-                : 'border-cream-300 dark:border-slate-600'
+                ? 'border-dusk-600 bg-dusk-500 text-white dark:border-dusk-300 dark:bg-dusk-400 dark:text-slate-950'
+                : 'border-cream-300 hover:border-dusk-300 dark:border-slate-600 dark:hover:border-dusk-500'
             }`}
           >
             {n}

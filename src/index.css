@@ -1,7 +1,7 @@
 /**
  * Global Stylesheet & Design Tokens
- * Sets up Tailwind CSS v4, custom color themes (sage, cream, pine, summit, ink),
- * dark mode variant, typography, and utility classes.
+ * Sets up Tailwind CSS v4, custom color themes (sage, cream, pine, summit, lake,
+ * dusk, ink), dark mode variant, typography, and utility classes.
  */
 
 @import 'tailwindcss';
@@ -37,6 +37,19 @@
   --color-lake-800: #2f4656;
   --color-lake-900: #233542;
   --color-lake-950: #152630;
+  /* Dusk plum accent: evening reflection gets its own hue, away from sage action,
+     amber goals, and the cool lake focus room. */
+  --color-dusk-50: #f7f2f8;
+  --color-dusk-100: #eee2f1;
+  --color-dusk-200: #dfc9e4;
+  --color-dusk-300: #c7a8d0;
+  --color-dusk-400: #ab83b9;
+  --color-dusk-500: #9165a0;
+  --color-dusk-600: #795187;
+  --color-dusk-700: #644370;
+  --color-dusk-800: #53395c;
+  --color-dusk-900: #46324d;
+  --color-dusk-950: #2b1f31;
   /* Readable secondary text (>= 4.5:1 on cream). */
   --color-ink-500: #6b6355;
   --color-ink-600: #524b3f;

@@ -10,11 +10,43 @@ import { ScorePicker } from '../components/ScorePicker';
 import type { useReflections } from '../hooks/useReflections';
 import { formatTanggalID, todayKey } from '../utils/dates';
 
+/** Shared journaling textarea styling with the dusk focus ring. */
 const fieldCls =
-  'mt-2 min-h-[44px] w-full resize-y rounded-2xl border border-cream-200 bg-cream-50 px-4 py-3 leading-relaxed focus:border-sage-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900';
+  'mt-2 min-h-[44px] w-full resize-y rounded-2xl border border-cream-200 bg-cream-50 px-4 py-3 leading-relaxed placeholder:text-slate-400 focus:border-dusk-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900';
+
+/** Decorative crescent moon and stars for the reflection header. */
+function ReflectMark(): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 120 120"
+      aria-hidden="true"
+      className="pointer-events-none absolute right-4 top-1/2 hidden h-32 w-32 -translate-y-1/2 text-dusk-500/30 sm:block dark:text-dusk-300/20"
+    >
+      <path
+        d="M84 22a38 38 0 1 0 0 76 30 30 0 1 1 0-76Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M30 34l2.2 6.3 6.3 2.2-6.3 2.2L30 51l-2.2-6.3L21.5 42.5l6.3-2.2Z"
+        fill="currentColor"
+        opacity="0.75"
+      />
+      <circle cx="95" cy="30" r="1.8" fill="currentColor" />
+      <circle cx="36" cy="90" r="1.6" fill="currentColor" />
+      <circle cx="98" cy="74" r="1.4" fill="currentColor" />
+    </svg>
+  );
+}
 
 /** Daily reflection journaling component */
-export function ReflectionPage({ reflectionsApi }: { reflectionsApi: ReturnType<typeof useReflections> }): ReactNode {
+export function ReflectionPage({
+  reflectionsApi,
+}: {
+  reflectionsApi: ReturnType<typeof useReflections>;
+}): ReactNode {
   const today = todayKey();
   const { reflections, saveReflection } = reflectionsApi;
   const existing = reflections.find((r) => r.date === today);
@@ -26,6 +58,7 @@ export function ReflectionPage({ reflectionsApi }: { reflectionsApi: ReturnType<
   const [saved, setSaved] = useState(false);
   const [openDate, setOpenDate] = useState<string | null>(null);
 
+  /** Persist the current draft and flash the saved note. */
   const submit = (e: FormEvent): void => {
     e.preventDefault();
     saveReflection(today, wentWell.trim(), toImprove.trim(), mood, energy);
@@ -36,91 +69,162 @@ export function ReflectionPage({ reflectionsApi }: { reflectionsApi: ReturnType<
   const sorted = [...reflections].sort((a, b) => (a.date < b.date ? 1 : -1));
 
   return (
-    <div className="mx-auto w-full max-w-2xl">
-      <p className="section-title text-sage-600 dark:text-emerald-300">{formatTanggalID(today)}</p>
-      <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight max-sm:text-3xl">Campfire tales</h1>
-      <p className="mt-1 text-[15px] text-ink-500 dark:text-slate-400">
-        Two minutes by the fire, no grades. Honest beats perfect. +15 XP (+5 with mood & energy).
-      </p>
-
-      <form onSubmit={submit} aria-label="Today's reflection" className="mt-8">
-        <label htmlFor="rw" className="text-lg font-bold">
-          What happened today?
-        </label>
-        <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
-          The whole day, not just the wins — the mess and the ordinary count too.
-        </p>
-        <textarea
-          id="rw"
-          value={wentWell}
-          onChange={(e) => setWentWell(e.target.value)}
-          rows={3}
-          maxLength={500}
-          placeholder="e.g. Snoozed twice, still did the walk, skipped reading, felt flat after lunch…"
-          className={fieldCls}
-        />
-        <label htmlFor="ri" className="mt-6 block text-lg font-bold">
-          What do you want to fix tomorrow?
-        </label>
-        <textarea
-          id="ri"
-          value={toImprove}
-          onChange={(e) => setToImprove(e.target.value)}
-          rows={3}
-          maxLength={500}
-          placeholder="e.g. Leave the phone outside the bedroom at 10pm…"
-          className={fieldCls}
-        />
-        <div className="mt-6 grid grid-cols-2 gap-4 max-md:grid-cols-1">
-          <ScorePicker label="Mood (1–5, optional)" value={mood} onChange={setMood} />
-          <ScorePicker label="Energy (1–5, optional)" value={energy} onChange={setEnergy} />
-        </div>
-        <button type="submit" className="mt-6 min-h-[48px] w-full rounded-full bg-slate-800 px-4 font-semibold text-white hover:bg-slate-700 dark:bg-emerald-600 dark:hover:bg-emerald-500">
-          Save tale
-        </button>
-        {saved ? (
-          <p role="status" className="mt-2 text-center text-sm text-sage-700 dark:text-emerald-300">
-            Saved to the adventure log. 🌙
+    <div className="mx-auto w-full max-w-3xl space-y-5">
+      <header className="relative overflow-hidden rounded-3xl border border-dusk-200/80 border-l-4 border-l-dusk-500 bg-gradient-to-br from-cream-50 via-cream-50 to-dusk-50/70 p-6 max-md:p-4 dark:border-slate-700 dark:border-l-dusk-500 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-dusk-950/30">
+        <ReflectMark />
+        <div className="relative max-w-xl sm:pr-32">
+          <p className="section-title flex items-center gap-1.5 text-dusk-600 dark:text-dusk-300">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-dusk-500" />
+            Evening log · {formatTanggalID(today)}
           </p>
-        ) : null}
+          <h1 className="mt-1 font-display text-4xl font-semibold tracking-tight max-sm:text-3xl">
+            <span aria-hidden="true">🌙 </span>Campfire tales
+          </h1>
+          <p className="mt-2 max-w-lg text-[15px] leading-relaxed text-ink-500 dark:text-slate-400">
+            Two minutes by the fire, no grades. Honest beats perfect.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-full bg-dusk-100/80 px-2.5 py-1 text-[11px] font-bold text-dusk-700 dark:bg-dusk-950/50 dark:text-dusk-200">
+              +15 XP
+            </span>
+            <span className="inline-flex items-center rounded-full bg-cream-200/70 px-2.5 py-1 text-[11px] font-bold text-ink-600 dark:bg-slate-800 dark:text-slate-300">
+              2 minutes
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-cream-200/70 px-2.5 py-1 text-[11px] font-bold text-ink-600 dark:bg-slate-800 dark:text-slate-300">
+              <span aria-hidden="true">✦</span>
+              No grades
+            </span>
+          </div>
+        </div>
+      </header>
+
+      <form onSubmit={submit} aria-label="Today's reflection">
+        <section
+          aria-label="Tonight's page"
+          className="rounded-3xl border border-cream-200 bg-cream-50/80 p-5 max-md:p-4 dark:border-slate-700 dark:bg-slate-900/40"
+        >
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="section-title flex items-center gap-1.5 text-dusk-600 dark:text-dusk-300">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-dusk-500" />
+              Tonight&rsquo;s page
+            </h2>
+            <span className="text-[11px] font-semibold text-ink-500 dark:text-slate-400">
+              Mood &amp; energy add +5
+            </span>
+          </div>
+
+          <label htmlFor="rw" className="mt-3 block text-lg font-bold">
+            What happened today?
+          </label>
+          <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
+            The whole day, not just the wins — the mess and the ordinary count too.
+          </p>
+          <textarea
+            id="rw"
+            value={wentWell}
+            onChange={(e) => setWentWell(e.target.value)}
+            rows={3}
+            maxLength={500}
+            placeholder="e.g. Snoozed twice, still did the walk, skipped reading, felt flat after lunch…"
+            className={fieldCls}
+          />
+          <label htmlFor="ri" className="mt-6 block text-lg font-bold">
+            What do you want to fix tomorrow?
+          </label>
+          <textarea
+            id="ri"
+            value={toImprove}
+            onChange={(e) => setToImprove(e.target.value)}
+            rows={3}
+            maxLength={500}
+            placeholder="e.g. Leave the phone outside the bedroom at 10pm…"
+            className={fieldCls}
+          />
+
+          <div className="mt-6 rounded-2xl border border-dusk-200/60 bg-dusk-50/60 p-4 dark:border-dusk-900/40 dark:bg-dusk-950/30">
+            <p className="section-title text-dusk-600 dark:text-dusk-300">How did it feel?</p>
+            <div className="mt-3 grid grid-cols-2 gap-4 max-md:grid-cols-1">
+              <ScorePicker label="Mood (1–5, optional)" value={mood} onChange={setMood} />
+              <ScorePicker label="Energy (1–5, optional)" value={energy} onChange={setEnergy} />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="mt-5 min-h-[48px] w-full rounded-full bg-dusk-600 px-4 font-semibold text-white hover:bg-dusk-700 dark:bg-dusk-400 dark:text-slate-950 dark:hover:bg-dusk-300"
+          >
+            Save tale
+          </button>
+          {saved ? (
+            <p role="status" className="mt-2 text-center text-sm text-dusk-700 dark:text-dusk-300">
+              Saved to the adventure log. 🌙
+            </p>
+          ) : null}
+        </section>
       </form>
 
-      <h2 className="section-title mt-12 border-t border-cream-200 pt-8 text-slate-400 dark:border-slate-800 dark:text-slate-500">Past tales</h2>
-      {sorted.length === 0 ? (
-        <EmptyState message="No tales recorded yet." hint="Write the first one tonight — one sentence is enough. 🌙" />
-      ) : (
-        <ul className="mt-2 divide-y divide-cream-200 dark:divide-slate-800">
-          {sorted.map((r) => {
-            const open = openDate === r.date;
-            return (
-              <li key={r.id}>
-                <button
-                  type="button"
-                  onClick={() => setOpenDate(open ? null : r.date)}
-                  aria-expanded={open}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left font-medium"
-                >
-                  <span>{formatTanggalID(r.date)}</span>
-                  <span aria-hidden="true" className="text-slate-300">{open ? '▾' : '▸'}</span>
-                </button>
-                {open ? (
-                  <div className="pb-4 text-[15px] leading-relaxed">
-                    <p>
-                      <strong>Happened:</strong> {r.wentWell || '—'}
-                    </p>
-                    <p className="mt-1">
-                      <strong>To fix:</strong> {r.toImprove || '—'}
-                    </p>
-                    <p className="mt-1 text-sm text-slate-400">
-                      Mood: {r.mood ?? '—'} · Energy: {r.energy ?? '—'}
-                    </p>
-                  </div>
-                ) : null}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <section
+        aria-label="Past tales"
+        className="rounded-3xl border border-cream-200 bg-cream-50/80 p-5 max-md:p-4 dark:border-slate-700 dark:bg-slate-900/40"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="section-title flex items-center gap-1.5 text-dusk-600 dark:text-dusk-300">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-dusk-500" />
+            Past tales
+          </h2>
+          <span className="text-[11px] font-semibold text-ink-500 tabular-nums dark:text-slate-400">
+            {sorted.length} {sorted.length === 1 ? 'entry' : 'entries'}
+          </span>
+        </div>
+
+        {sorted.length === 0 ? (
+          <EmptyState
+            message="No tales recorded yet."
+            hint="Write the first one tonight — one sentence is enough. 🌙"
+            icon="🌙"
+          />
+        ) : (
+          <ul className="mt-3 divide-y divide-cream-200 dark:divide-slate-800">
+            {sorted.map((r) => {
+              const open = openDate === r.date;
+              return (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    onClick={() => setOpenDate(open ? null : r.date)}
+                    aria-expanded={open}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left font-medium"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-dusk-400 dark:bg-dusk-300"
+                      />
+                      {formatTanggalID(r.date)}
+                    </span>
+                    <span aria-hidden="true" className="text-dusk-400 dark:text-dusk-300">
+                      {open ? '▾' : '▸'}
+                    </span>
+                  </button>
+                  {open ? (
+                    <div className="mb-3 rounded-2xl border border-dusk-200/60 bg-dusk-50/60 px-4 py-3 text-[15px] leading-relaxed dark:border-dusk-900/40 dark:bg-dusk-950/30">
+                      <p>
+                        <strong>Happened:</strong> {r.wentWell || '—'}
+                      </p>
+                      <p className="mt-1">
+                        <strong>To fix:</strong> {r.toImprove || '—'}
+                      </p>
+                      <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
+                        Mood: {r.mood ?? '—'} · Energy: {r.energy ?? '—'}
+                      </p>
+                    </div>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
