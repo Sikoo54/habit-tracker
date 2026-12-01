@@ -25,20 +25,21 @@
   --color-pine-800: #22332b;
   --color-summit-500: #c8871c;
   --color-summit-600: #a96f14;
-  /* Cool lake accent: focus surfaces stay distinct from sage action and amber goals. */
-  --color-lake-50: #f1f6f9;
-  --color-lake-100: #dfebf2;
-  --color-lake-200: #c1d8e4;
-  --color-lake-300: #98bccd;
-  --color-lake-400: #729fb6;
-  --color-lake-500: #5a7d94;
-  --color-lake-600: #496a80;
-  --color-lake-700: #3b5669;
-  --color-lake-800: #2f4656;
-  --color-lake-900: #233542;
-  --color-lake-950: #152630;
+  /* Lagoon teal accent: focus needs its own vivid, cool hue instead of a
+     grey-blue that blends into the slate dark theme. */
+  --color-lagoon-50: #edfbfb;
+  --color-lagoon-100: #d0f4f6;
+  --color-lagoon-200: #a5e8ec;
+  --color-lagoon-300: #6dd3db;
+  --color-lagoon-400: #35b4c0;
+  --color-lagoon-500: #1d96a3;
+  --color-lagoon-600: #177a86;
+  --color-lagoon-700: #19626d;
+  --color-lagoon-800: #1a4f59;
+  --color-lagoon-900: #1a434b;
+  --color-lagoon-950: #092a31;
   /* Dusk plum accent: evening reflection gets its own hue, away from sage action,
-     amber goals, and the cool lake focus room. */
+     amber goals, and the lagoon focus room. */
   --color-dusk-50: #f7f2f8;
   --color-dusk-100: #eee2f1;
   --color-dusk-200: #dfc9e4;

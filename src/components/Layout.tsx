@@ -55,7 +55,7 @@ const ITEMS: { key: PageKey; label: string; icon: string; active: string }[] = [
     key: 'focus',
     label: 'Focus',
     icon: 'M12 3v3M12 18v3M3 12h3M18 12h3M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
-    active: 'bg-lake-100/80 text-lake-700 dark:bg-lake-950/60 dark:text-lake-200',
+    active: 'bg-lagoon-100/80 text-lagoon-700 dark:bg-lagoon-900/60 dark:text-lagoon-200',
   },
   {
     key: 'goals',
