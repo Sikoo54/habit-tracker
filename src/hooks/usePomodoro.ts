@@ -17,11 +17,17 @@ import {
   type PomodoroState,
 } from '../utils/pomodoro';
 
-/** Persisted 25/5 timer with start, pause, and reset actions. */
-export function usePomodoro() {
+/** Persisted 25/5 timer with start, pause, reset, and an optional completion hook. */
+export function usePomodoro(onComplete?: (finished: PomodoroMode) => void) {
   const [state, setState] = useState<PomodoroState>(readPomodoro);
   // Actions and the tick read the latest committed state, not a stale render.
   const stateRef = useRef(state);
+  // The callback stays current without resubscribing the ticking effect.
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
 
   /** Commits a transition and persists it immediately. */
   const commit = useCallback((next: PomodoroState): void => {
@@ -39,6 +45,7 @@ export function usePomodoro() {
       const current = stateRef.current;
       const next = reconcilePomodoro(current, at);
       if (next !== current) {
+        onCompleteRef.current?.(current.mode);
         commit(next);
         return;
       }
