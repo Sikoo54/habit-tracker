@@ -101,9 +101,9 @@ export function GoalsPage({ goalsApi, quotesApi }: Props): ReactNode {
         </div>
       </header>
 
-      <GoalsCard goalsApi={goalsApi} todayKey={today} />
-
       <QuoteCard quotesApi={quotesApi} todayKey={today} />
+
+      <GoalsCard goalsApi={goalsApi} todayKey={today} />
     </div>
   );
 }
