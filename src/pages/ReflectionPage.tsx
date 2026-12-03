@@ -4,11 +4,19 @@
  * plus areas to improve and mood & energy ratings, with past reflection logs.
  */
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { ConfirmDialog } from '../components/ConfirmDialog';
 import { EmptyState } from '../components/EmptyState';
 import { ScorePicker } from '../components/ScorePicker';
 import type { useReflections } from '../hooks/useReflections';
+import type { Reflection } from '../types';
 import { formatTanggalID, todayKey } from '../utils/dates';
+import {
+  clearReflectionDraft,
+  hasReflectionContent,
+  readReflectionDraft,
+  saveReflectionDraft,
+} from '../utils/reflectionDraft';
 
 /** Shared journaling textarea styling with the dusk focus ring. */
 const fieldCls =
@@ -48,22 +56,69 @@ export function ReflectionPage({
   reflectionsApi: ReturnType<typeof useReflections>;
 }): ReactNode {
   const today = todayKey();
-  const { reflections, saveReflection } = reflectionsApi;
+  const { reflections, saveReflection, deleteReflection } = reflectionsApi;
   const existing = reflections.find((r) => r.date === today);
 
-  const [wentWell, setWentWell] = useState(existing?.wentWell ?? '');
-  const [toImprove, setToImprove] = useState(existing?.toImprove ?? '');
-  const [mood, setMood] = useState<number | null>(existing?.mood ?? null);
-  const [energy, setEnergy] = useState<number | null>(existing?.energy ?? null);
+  // An unsaved draft wins over the saved tale, so a tab switch never loses edits.
+  const [initial] = useState(() => {
+    const source = readReflectionDraft(today) ?? existing;
+    return {
+      wentWell: source?.wentWell ?? '',
+      toImprove: source?.toImprove ?? '',
+      mood: source?.mood ?? null,
+      energy: source?.energy ?? null,
+    };
+  });
+  const [wentWell, setWentWell] = useState(initial.wentWell);
+  const [toImprove, setToImprove] = useState(initial.toImprove);
+  const [mood, setMood] = useState<number | null>(initial.mood);
+  const [energy, setEnergy] = useState<number | null>(initial.energy);
   const [saved, setSaved] = useState(false);
   const [openDate, setOpenDate] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<Reflection | null>(null);
+  const hydrated = useRef(false);
 
-  /** Persist the current draft and flash the saved note. */
+  const hasContent = hasReflectionContent(wentWell, toImprove, mood, energy);
+
+  // Late storage reads: fill the form once, but never over a draft or typing.
+  useEffect(() => {
+    if (hydrated.current || !existing) return;
+    hydrated.current = true;
+    if (readReflectionDraft(today) || hasContent) return;
+    setWentWell(existing.wentWell);
+    setToImprove(existing.toImprove);
+    setMood(existing.mood);
+    setEnergy(existing.energy);
+  }, [existing, today, hasContent]);
+
+  // Mirror every edit to local storage; blank drafts remove themselves.
+  useEffect(() => {
+    saveReflectionDraft({ date: today, wentWell, toImprove, mood, energy });
+  }, [today, wentWell, toImprove, mood, energy]);
+
+  /** Persist the current tale and flash the saved note. */
   const submit = (e: FormEvent): void => {
     e.preventDefault();
+    if (!hasContent) return;
     saveReflection(today, wentWell.trim(), toImprove.trim(), mood, energy);
+    clearReflectionDraft();
     setSaved(true);
     window.setTimeout(() => setSaved(false), 2500);
+  };
+
+  /** Removes a tale and empties the form when it was today's. */
+  const removeTale = (tale: Reflection): void => {
+    deleteReflection(tale.id);
+    if (tale.date === today) {
+      setWentWell('');
+      setToImprove('');
+      setMood(null);
+      setEnergy(null);
+      setSaved(false);
+      clearReflectionDraft();
+    }
+    if (openDate === tale.date) setOpenDate(null);
+    setDeleting(null);
   };
 
   const sorted = [...reflections].sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -151,10 +206,16 @@ export function ReflectionPage({
 
           <button
             type="submit"
-            className="mt-5 min-h-[48px] w-full rounded-full bg-dusk-600 px-4 font-semibold text-white hover:bg-dusk-700 dark:bg-dusk-400 dark:text-slate-950 dark:hover:bg-dusk-300"
+            disabled={!hasContent}
+            className="mt-5 min-h-[48px] w-full rounded-full bg-dusk-600 px-4 font-semibold text-white hover:bg-dusk-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-dusk-400 dark:text-slate-950 dark:hover:bg-dusk-300"
           >
             Save tale
           </button>
+          {!hasContent ? (
+            <p className="mt-2 text-center text-xs text-ink-500 dark:text-slate-400">
+              Write a line or tap a score to save.
+            </p>
+          ) : null}
           {saved ? (
             <p role="status" className="mt-2 text-center text-sm text-dusk-700 dark:text-dusk-300">
               Saved to the adventure log. 🌙
@@ -217,6 +278,16 @@ export function ReflectionPage({
                       <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
                         Mood: {r.mood ?? '—'} · Energy: {r.energy ?? '—'}
                       </p>
+                      <div className="mt-3 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => setDeleting(r)}
+                          aria-label={`Delete tale from ${formatTanggalID(r.date)}`}
+                          className="min-h-[44px] rounded-lg border border-red-300 px-3 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
+                        >
+                          Delete tale
+                        </button>
+                      </div>
                     </div>
                   ) : null}
                 </li>
@@ -225,6 +296,18 @@ export function ReflectionPage({
           </ul>
         )}
       </section>
+
+      {deleting ? (
+        <ConfirmDialog
+          tone="danger"
+          title="Delete this tale?"
+          description={`This tale from ${formatTanggalID(deleting.date)} leaves the logbook. Its XP is removed and that day's credit is recalculated.`}
+          detail="This cannot be undone."
+          confirmLabel="Delete tale"
+          onConfirm={() => removeTale(deleting)}
+          onCancel={() => setDeleting(null)}
+        />
+      ) : null}
     </div>
   );
 }

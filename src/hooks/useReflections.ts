@@ -65,10 +65,15 @@ export function useReflections() {
     [],
   );
 
+  /** Removes one tale; XP and streak credit are derived from the saved list. */
+  const deleteReflection = useCallback((id: string) => {
+    setReflections((prev) => prev.filter((r) => r.id !== id));
+  }, []);
+
   const getByDate = useCallback(
     (date: string): Reflection | undefined => reflections.find((r) => r.date === date),
     [reflections],
   );
 
-  return { reflections, loading, saveReflection, getByDate, setReflections };
+  return { reflections, loading, saveReflection, deleteReflection, getByDate, setReflections };
 }
