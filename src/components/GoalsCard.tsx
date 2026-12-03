@@ -66,7 +66,7 @@ export function GoalsCard({ goalsApi, todayKey }: Props): ReactNode {
   return (
     <section
       aria-label="Goals"
-      className="mt-5 rounded-2xl border border-amber-200/70 bg-amber-50/60 px-5 py-4 max-md:px-4 max-md:py-3.5 dark:border-amber-900/40 dark:bg-amber-950/20"
+      className="mt-5 rounded-2xl border border-amber-200/60 bg-amber-50/30 px-5 py-4 max-md:px-4 max-md:py-3.5 dark:border-amber-900/40 dark:bg-amber-950/10"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
@@ -76,7 +76,7 @@ export function GoalsCard({ goalsApi, todayKey }: Props): ReactNode {
             </span>
             My goals
             {goals.length > 0 ? (
-              <span className="rounded-full bg-amber-100/80 px-1.5 text-[10px] tabular-nums text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+              <span className="rounded-full bg-amber-100/60 px-1.5 text-[10px] tabular-nums text-amber-800 dark:bg-amber-950/60 dark:text-amber-200">
                 {goals.length}
               </span>
             ) : null}
@@ -90,7 +90,7 @@ export function GoalsCard({ goalsApi, todayKey }: Props): ReactNode {
         <button
           type="button"
           onClick={() => openEditor()}
-          className="-mr-1 flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-ink-600 hover:bg-amber-100/70 max-md:min-h-[44px] max-md:px-3 dark:text-slate-300 dark:hover:bg-amber-900/30"
+          className="-mr-1 flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full px-2 text-xs font-semibold text-ink-600 hover:bg-amber-100/50 max-md:min-h-[44px] max-md:px-3 dark:text-slate-300 dark:hover:bg-amber-900/20"
         >
           <PencilIcon />
           {goals.length === 0 ? 'Set a goal' : 'Edit'}
@@ -98,11 +98,11 @@ export function GoalsCard({ goalsApi, todayKey }: Props): ReactNode {
       </div>
 
       {goals.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-amber-300/70 bg-cream-50/60 p-5 max-md:p-4 dark:border-amber-900/50 dark:bg-slate-900/30">
+        <div className="mt-4 rounded-2xl border border-dashed border-amber-200/70 bg-cream-50/60 p-5 max-md:p-4 dark:border-amber-900/50 dark:bg-slate-900/30">
           <div className="flex gap-4 max-sm:flex-col">
             <span
               aria-hidden="true"
-              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-100/80 text-2xl dark:bg-amber-950/50"
+              className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-50/80 text-2xl dark:bg-amber-950/50"
             >
               🧭
             </span>
@@ -123,7 +123,7 @@ export function GoalsCard({ goalsApi, todayKey }: Props): ReactNode {
                     key={prompt}
                     type="button"
                     onClick={() => openEditor(prompt)}
-                    className="flex min-h-[36px] items-center gap-1.5 rounded-full border border-amber-200/80 bg-cream-50 px-3 text-[12px] font-medium text-ink-600 transition-colors hover:border-amber-300 hover:bg-amber-100/60 max-md:min-h-[44px] dark:border-amber-900/50 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:border-amber-800 dark:hover:bg-amber-950/30"
+                    className="flex min-h-[36px] items-center gap-1.5 rounded-full border border-amber-200/60 bg-cream-50 px-3 text-[12px] font-medium text-ink-600 transition-colors hover:border-amber-200 hover:bg-amber-50/70 max-md:min-h-[44px] dark:border-amber-900/50 dark:bg-slate-900/60 dark:text-slate-300 dark:hover:border-amber-800 dark:hover:bg-amber-950/20"
                   >
                     <span aria-hidden="true" className="text-amber-500 dark:text-amber-300">
                       +
@@ -150,7 +150,7 @@ export function GoalsCard({ goalsApi, todayKey }: Props): ReactNode {
               {featured.map((goal) => (
                 <li
                   key={goal.id}
-                  className="relative overflow-hidden rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/90 via-cream-50 to-cream-50 p-4 dark:border-amber-900/50 dark:from-amber-950/25 dark:via-slate-900/60 dark:to-slate-900/40"
+                  className="relative overflow-hidden rounded-2xl border border-amber-200/60 bg-gradient-to-br from-amber-50/50 via-cream-50 to-cream-50 p-4 dark:border-amber-900/50 dark:from-amber-950/15 dark:via-slate-900/60 dark:to-slate-900/40"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <p className="section-title text-summit-600 dark:text-amber-300">Featured</p>
@@ -160,7 +160,7 @@ export function GoalsCard({ goalsApi, todayKey }: Props): ReactNode {
                       aria-pressed={Boolean(goal.starred)}
                       aria-label={`Stop featuring "${goal.title}"`}
                       title="Featured big on the Goals page"
-                      className="-mr-1 -mt-1 flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full text-lg text-amber-500 transition-colors hover:bg-amber-100/80 max-md:min-h-[44px] max-md:min-w-[44px] dark:text-amber-300 dark:hover:bg-amber-950/40"
+                      className="-mr-1 -mt-1 flex min-h-[32px] min-w-[32px] items-center justify-center rounded-full text-lg text-amber-500 transition-colors hover:bg-amber-50/80 max-md:min-h-[44px] max-md:min-w-[44px] dark:text-amber-300 dark:hover:bg-amber-950/30"
                     >
                       <span aria-hidden="true">★</span>
                     </button>
@@ -169,13 +169,13 @@ export function GoalsCard({ goalsApi, todayKey }: Props): ReactNode {
                     {goal.title}
                   </h3>
                   {goal.why ? (
-                    <p className="mt-2 border-l-2 border-amber-300/80 pl-3 font-display text-[15px] italic leading-relaxed text-ink-600 dark:border-amber-800/80 dark:text-slate-300">
+                    <p className="mt-2 border-l-2 border-amber-300/60 pl-3 font-display text-[15px] italic leading-relaxed text-ink-600 dark:border-amber-800/80 dark:text-slate-300">
                       &ldquo;{goal.why}&rdquo;
                     </p>
                   ) : null}
                   {formatGoalDate(goal.targetDate) ? (
                     <div className="mt-3">
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/80 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold tabular-nums text-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
                         <span aria-hidden="true">◷</span>
                         {formatGoalDate(goal.targetDate)}
                         {goalDeadlineLabel(goal.targetDate, todayKey)
@@ -188,7 +188,7 @@ export function GoalsCard({ goalsApi, todayKey }: Props): ReactNode {
               ))}
             </ul>
           ) : (
-            <p className="mt-3 rounded-xl border border-dashed border-amber-300/70 px-3 py-2 text-[13px] text-ink-500 dark:border-amber-900/50 dark:text-slate-400">
+            <p className="mt-3 rounded-xl border border-dashed border-amber-200/70 px-3 py-2 text-[13px] text-ink-500 dark:border-amber-900/50 dark:text-slate-400">
               <span aria-hidden="true" className="mr-1 text-amber-500 dark:text-amber-300">
                 ★
               </span>
@@ -198,7 +198,7 @@ export function GoalsCard({ goalsApi, todayKey }: Props): ReactNode {
 
           {supporting.length > 0 ? (
             <>
-              <div className="mt-4 flex items-baseline justify-between gap-2 border-t border-amber-200/70 pt-3 dark:border-amber-900/40">
+              <div className="mt-4 flex items-baseline justify-between gap-2 border-t border-amber-200/50 pt-3 dark:border-amber-900/40">
                 <h3 className="section-title text-ink-500 dark:text-slate-400">Also on the path</h3>
                 <span className="text-[11px] font-semibold text-ink-500 tabular-nums dark:text-slate-400">
                   {supporting.length}
@@ -210,7 +210,7 @@ export function GoalsCard({ goalsApi, todayKey }: Props): ReactNode {
                   return (
                     <li
                       key={goal.id}
-                      className="group flex items-start gap-2 rounded-xl px-1 py-1.5 transition-colors hover:bg-amber-100/50 dark:hover:bg-amber-950/20"
+                      className="group flex items-start gap-2 rounded-xl px-1 py-1.5 transition-colors hover:bg-amber-50/60 dark:hover:bg-amber-950/15"
                     >
                       <span
                         aria-hidden="true"
@@ -245,7 +245,7 @@ export function GoalsCard({ goalsApi, todayKey }: Props): ReactNode {
                         aria-pressed={Boolean(goal.starred)}
                         aria-label={`Feature "${goal.title}"`}
                         title="Show this goal big on the Goals page"
-                        className="-mr-1 flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center rounded-full text-base text-ink-500 transition-colors hover:bg-amber-100/80 hover:text-amber-600 max-md:min-h-[44px] max-md:min-w-[44px] dark:text-slate-400 dark:hover:bg-amber-950/40 dark:hover:text-amber-300"
+                        className="-mr-1 flex min-h-[32px] min-w-[32px] shrink-0 items-center justify-center rounded-full text-base text-ink-500 transition-colors hover:bg-amber-50 hover:text-amber-600 max-md:min-h-[44px] max-md:min-w-[44px] dark:text-slate-400 dark:hover:bg-amber-950/30 dark:hover:text-amber-300"
                       >
                         <span aria-hidden="true">☆</span>
                       </button>

@@ -67,7 +67,7 @@ export function GoalsPage({ goalsApi, quotesApi }: Props): ReactNode {
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <header className="relative overflow-hidden rounded-3xl border border-amber-200/70 bg-gradient-to-br from-cream-50 via-cream-50 to-amber-100/60 p-6 max-md:p-4 dark:border-amber-900/40 dark:from-slate-900/80 dark:via-slate-900/60 dark:to-amber-950/20">
+      <header className="relative overflow-hidden rounded-3xl border border-amber-200/70 bg-gradient-to-br from-cream-50 via-cream-50 to-amber-50/50 p-6 max-md:p-4 dark:border-amber-900/40 dark:from-slate-900/80 dark:via-slate-900/60 dark:to-amber-950/10">
         <CompassMark />
         <div className="relative max-w-xl sm:pr-32">
           <p className="section-title text-summit-600 dark:text-amber-300">Direction</p>
@@ -79,7 +79,7 @@ export function GoalsPage({ goalsApi, quotesApi }: Props): ReactNode {
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {featuredCount > 0 ? (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100/80 px-2.5 py-1 text-[11px] font-bold text-amber-900 dark:bg-amber-950/50 dark:text-amber-200">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50/80 px-2.5 py-1 text-[11px] font-bold text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
                 <span aria-hidden="true">★</span>
                 {featuredCount === 1 ? '1 featured goal' : `${featuredCount} featured goals`}
               </span>
