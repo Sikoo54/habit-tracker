@@ -136,18 +136,14 @@ export function ReflectionPage({
             <span aria-hidden="true">🌙 </span>Campfire tales
           </h1>
           <p className="mt-2 max-w-lg text-[15px] leading-relaxed text-ink-500 dark:text-slate-400">
-            Two minutes by the fire, no grades. Honest beats perfect.
+            A quiet moment by the fire. No grades &mdash; honest beats perfect.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center rounded-full bg-dusk-100/80 px-2.5 py-1 text-[11px] font-bold text-dusk-700 dark:bg-dusk-950/50 dark:text-dusk-200">
               +15 XP
             </span>
             <span className="inline-flex items-center rounded-full bg-cream-200/70 px-2.5 py-1 text-[11px] font-bold text-ink-600 dark:bg-slate-800 dark:text-slate-300">
-              2 minutes
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-cream-200/70 px-2.5 py-1 text-[11px] font-bold text-ink-600 dark:bg-slate-800 dark:text-slate-300">
-              <span aria-hidden="true">✦</span>
-              No grades
+              Mood &amp; energy +5
             </span>
           </div>
         </div>
@@ -158,15 +154,10 @@ export function ReflectionPage({
           aria-label="Tonight's page"
           className="rounded-3xl border border-cream-200 bg-cream-50/80 p-5 max-md:p-4 dark:border-slate-700 dark:bg-slate-900/40"
         >
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="section-title flex items-center gap-1.5 text-dusk-600 dark:text-dusk-300">
-              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-dusk-500" />
-              Tonight&rsquo;s page
-            </h2>
-            <span className="text-[11px] font-semibold text-ink-500 dark:text-slate-400">
-              Mood &amp; energy add +5
-            </span>
-          </div>
+          <h2 className="section-title flex items-center gap-1.5 text-dusk-600 dark:text-dusk-300">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-dusk-500" />
+            Tonight&rsquo;s page
+          </h2>
 
           <label htmlFor="rw" className="mt-3 block text-lg font-bold">
             What happened today?
@@ -196,11 +187,16 @@ export function ReflectionPage({
             className={fieldCls}
           />
 
-          <div className="mt-6 rounded-2xl border border-dusk-200/60 bg-dusk-50/60 p-4 dark:border-dusk-900/40 dark:bg-dusk-950/30">
-            <p className="section-title text-dusk-600 dark:text-dusk-300">How did it feel?</p>
+          <div className="mt-6 border-t border-cream-200 pt-5 dark:border-slate-800">
+            <div className="flex items-baseline justify-between gap-2">
+              <p className="section-title text-dusk-600 dark:text-dusk-300">How did it feel?</p>
+              <span className="text-[11px] font-semibold text-ink-500 dark:text-slate-400">
+                Optional
+              </span>
+            </div>
             <div className="mt-3 grid grid-cols-2 gap-4 max-md:grid-cols-1">
-              <ScorePicker label="Mood (1–5, optional)" value={mood} onChange={setMood} />
-              <ScorePicker label="Energy (1–5, optional)" value={energy} onChange={setEnergy} />
+              <ScorePicker label="Mood" value={mood} onChange={setMood} />
+              <ScorePicker label="Energy" value={energy} onChange={setEnergy} />
             </div>
           </div>
 
