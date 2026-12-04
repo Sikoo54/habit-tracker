@@ -75,76 +75,77 @@ export function Heatmap({ habits, checkins, attendance, today, onSelectDay }: Pr
         Hover a day for a quick look, click for the full log.
       </p>
 
-      <div className="mt-2 overflow-x-auto pb-1" onScroll={() => setHover(null)}>
-        <div className="inline-block min-w-full">
-          {/* Month labels */}
-          <div className="ml-8 flex gap-[3px]">
-            {map.weeks.map((_, i) => {
-              const label = map.monthLabels.find((m) => m.index === i);
-              return (
-                <span
-                  key={i}
-                  className="w-[14px] text-[10px] font-medium text-ink-500 dark:text-slate-400"
-                >
-                  {label ? label.label : ''}
-                </span>
-              );
-            })}
-          </div>
+      <div className="slim-scroll mt-2 overflow-x-auto pb-1" onScroll={() => setHover(null)}>
+        {/* Fluid grid: weeks stretch to fill the card on desktop, and only
+            scroll sideways (on mobile) once they hit their minimum width. */}
+        <div
+          className="grid min-w-[720px] gap-[3px] sm:min-w-0"
+          style={{
+            gridTemplateColumns: `28px repeat(${map.weeks.length}, minmax(0, 1fr))`,
+            gridTemplateRows: `auto repeat(7, auto)`,
+          }}
+        >
+          {/* Month labels sit above the week they start. */}
+          {map.monthLabels.map((m) => (
+            <span
+              key={`month-${m.index}`}
+              className="whitespace-nowrap text-[10px] font-medium leading-4 text-ink-500 dark:text-slate-400"
+              style={{ gridRow: 1, gridColumn: m.index + 2 }}
+            >
+              {m.label}
+            </span>
+          ))}
 
-          <div className="mt-1 flex gap-[3px]">
-            {/* Weekday labels */}
-            <div className="mr-1 flex w-7 flex-col gap-[3px]">
-              {DAY_LABELS.map((l, i) => (
-                <span
-                  key={i}
-                  className="h-[14px] text-[10px] leading-[14px] text-ink-500 dark:text-slate-400"
-                >
-                  {l}
-                </span>
-              ))}
-            </div>
+          {/* Weekday labels align with the seven activity rows. */}
+          {DAY_LABELS.map((label, i) => (
+            <span
+              key={`day-${i}`}
+              className="self-center pr-1 text-right text-[10px] leading-none text-ink-500 tabular-nums dark:text-slate-400"
+              style={{ gridRow: i + 2, gridColumn: 1 }}
+            >
+              {label}
+            </span>
+          ))}
 
-            {/* Weeks */}
-            {map.weeks.map((week, wi) => (
-              <div key={wi} className="flex flex-col gap-[3px]">
-                {week.cells.map((c) =>
-                  c.future ? (
-                    <span
-                      key={c.date}
-                      aria-hidden="true"
-                      className={`h-[14px] w-[14px] rounded-[3px] opacity-40 ${LEVEL_CLS[c.level]}`}
-                    />
-                  ) : (
-                    <button
-                      key={c.date}
-                      type="button"
-                      tabIndex={-1}
-                      aria-label={cellLabel(c, byDate.get(c.date))}
-                      onClick={() => {
-                        setHover(null);
-                        onSelectDay(c.date);
-                      }}
-                      onMouseEnter={(e) => {
-                        const rect = e.currentTarget.getBoundingClientRect();
-                        setHover({
-                          cell: c,
-                          left: Math.min(
-                            Math.max(rect.left + rect.width / 2, 108),
-                            window.innerWidth - 108,
-                          ),
-                          top: rect.top - 6,
-                        });
-                      }}
-                      onMouseLeave={() => setHover(null)}
-                      onBlur={() => setHover(null)}
-                      className={`h-[14px] w-[14px] rounded-[3px] transition-transform hover:scale-125 hover:ring-2 hover:ring-ember-600 focus-visible:ring-2 focus-visible:ring-ember-600 dark:hover:ring-ember-300 dark:focus-visible:ring-ember-300 ${LEVEL_CLS[c.level]}`}
-                    />
-                  ),
-                )}
-              </div>
-            ))}
-          </div>
+          {/* One square per day. */}
+          {map.weeks.map((week, wi) =>
+            week.cells.map((c, di) =>
+              c.future ? (
+                <span
+                  key={c.date}
+                  aria-hidden="true"
+                  className={`aspect-square w-full rounded-[2px] opacity-40 ${LEVEL_CLS[c.level]}`}
+                  style={{ gridRow: di + 2, gridColumn: wi + 2 }}
+                />
+              ) : (
+                <button
+                  key={c.date}
+                  type="button"
+                  tabIndex={-1}
+                  aria-label={cellLabel(c, byDate.get(c.date))}
+                  onClick={() => {
+                    setHover(null);
+                    onSelectDay(c.date);
+                  }}
+                  onMouseEnter={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    setHover({
+                      cell: c,
+                      left: Math.min(
+                        Math.max(rect.left + rect.width / 2, 108),
+                        window.innerWidth - 108,
+                      ),
+                      top: rect.top - 6,
+                    });
+                  }}
+                  onMouseLeave={() => setHover(null)}
+                  onBlur={() => setHover(null)}
+                  className={`aspect-square w-full rounded-[2px] transition-transform hover:scale-125 hover:ring-2 hover:ring-ember-600 focus-visible:ring-2 focus-visible:ring-ember-600 dark:hover:ring-ember-300 dark:focus-visible:ring-ember-300 ${LEVEL_CLS[c.level]}`}
+                  style={{ gridRow: di + 2, gridColumn: wi + 2 }}
+                />
+              ),
+            ),
+          )}
         </div>
       </div>
 

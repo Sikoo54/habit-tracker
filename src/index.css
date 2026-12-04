@@ -97,6 +97,44 @@ body {
   transform: scale(0.9);
 }
 
+/* Slim, theme-aware scrollbar for horizontal strips like the activity heatmap.
+   Firefox needs scrollbar-width; Chrome/Safari take the WebKit rules, and
+   mixing both makes Chrome fall back to its chunky native bar. */
+@supports not selector(::-webkit-scrollbar) {
+  .slim-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(165, 72, 53, 0.35) transparent;
+  }
+  .dark .slim-scroll {
+    scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+  }
+}
+.slim-scroll::-webkit-scrollbar {
+  height: 6px;
+}
+.slim-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.slim-scroll::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+.slim-scroll::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background-color: rgba(165, 72, 53, 0.35);
+}
+.slim-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(165, 72, 53, 0.55);
+}
+.dark .slim-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.35);
+}
+.dark .slim-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.55);
+}
+
 /* Real-app section rhythm: one quiet eyebrow style, hairlines, no stacked cards */
 .section-title {
   font-size: 0.75rem;
