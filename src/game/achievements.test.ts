@@ -174,7 +174,7 @@ describe('achievements', () => {
     });
   });
 
-  it('perfect day only needs the main quest (habits)', () => {
+  it('perfect day only needs the daily quest (habits)', () => {
     const a = evaluateAchievements(
       base({
         habits: [H1],

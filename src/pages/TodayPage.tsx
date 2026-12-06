@@ -1,7 +1,7 @@
 /**
  * Today Page View
  * Main dashboard showcasing daily greeting, ascent climb visualization,
- * the Main Quest habit list, side quests, and penalty alerts.
+ * the Daily Quest habit list, side quests, and penalty alerts.
  */
 
 import type { ReactNode } from 'react';
@@ -76,7 +76,7 @@ export function TodayPage({
   const activeHabits = habits.filter((h) => h.active);
   const archivedHabits = habits.filter((h) => h.archivedAt);
   const doneHabits = activeHabits.filter((h) => checkinFor(h.id, today));
-  // The Main Quest is the day: only habits move the trail and the headline.
+  // The Daily Quest is the day: only habits move the trail and the headline.
   const mainTotal = activeHabits.length;
   const mainDone = doneHabits.length;
   const allDone = mainTotal > 0 && mainDone === mainTotal;
@@ -118,7 +118,7 @@ export function TodayPage({
               Streak reset — the {reset.lost}-day chain ended.
             </p>
             <p className="text-sm text-amber-900/90 dark:text-amber-100/90">
-              Yesterday was not a full board. Finish every main quest today to start a new one.
+              Yesterday was not a full board. Finish every daily quest today to start a new one.
             </p>
           </div>
           <button
@@ -179,10 +179,10 @@ export function TodayPage({
           </h1>
           <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-500 dark:text-slate-400">
             {mainTotal === 0
-              ? 'A fresh route. Add your first main quest below.'
+              ? 'A fresh route. Add your first daily quest below.'
               : allDone
-                ? `All main quests cleared${quests.length > 0 ? ' · side quests are optional.' : '.'} Rest easy — you earned it.`
-                : `${mainDone} of ${mainTotal} main quests behind you · +${game.xp} XP banked. One tap per habit.`}
+                ? `All daily quests cleared${quests.length > 0 ? ' · side quests are optional.' : '.'} Rest easy — you earned it.`
+                : `${mainDone} of ${mainTotal} daily quests behind you · +${game.xp} XP banked. One tap per habit.`}
           </p>
           <AscentTrail done={mainDone} total={mainTotal} />
         </div>
@@ -206,7 +206,7 @@ export function TodayPage({
 
       <div className="mx-auto mt-8 max-w-4xl space-y-6 border-t border-cream-200 pt-8 dark:border-slate-800">
         <section
-          aria-label="Main quest"
+          aria-label="Daily quest"
           className="relative overflow-hidden rounded-3xl border border-sage-200/80 border-l-4 border-l-sage-500 bg-gradient-to-br from-cream-50 via-cream-50 to-sage-50/70 p-5 max-md:p-4 dark:border-slate-700 dark:border-l-emerald-500 dark:from-slate-900/70 dark:via-slate-900/50 dark:to-emerald-950/20"
         >
           <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
@@ -216,7 +216,7 @@ export function TodayPage({
                 Primary route
               </p>
               <h2 className="mt-1 font-display text-2xl font-semibold tracking-tight">
-                <span aria-hidden="true">🗡️ </span>Main Quest
+                <span aria-hidden="true">🗡️ </span>Daily Quest
               </h2>
               <p className="mt-1 text-[13px] text-ink-500 dark:text-slate-400">
                 Your habit routine · only these feed the streak.
@@ -248,7 +248,7 @@ export function TodayPage({
 
           {mainTotal === 0 ? (
             <EmptyState
-              message="No main quests yet."
+              message="No daily quests yet."
               hint="Add your first daily habit below — one clear target is enough. 🌱"
             />
           ) : (

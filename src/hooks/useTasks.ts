@@ -1,7 +1,7 @@
 /**
  * Tasks Management Hook
  * Manages the daily side-quest list and syncing changes with storage. Habits are
- * the Main Quest; quests are optional extras.
+ * the Daily Quest; quests are optional extras.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';

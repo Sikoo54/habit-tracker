@@ -127,7 +127,7 @@ export function ArchivedHabits({
             <EmptyState
               icon="🗂️"
               message="No archived habits."
-              hint="Habits you archive from the Main Quest will wait here."
+              hint="Habits you archive from the Daily Quest will wait here."
             />
           ) : (
             <ul className="space-y-3">

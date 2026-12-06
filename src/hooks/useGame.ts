@@ -37,7 +37,7 @@ export interface GameStats {
   decayTotal: number;
   /** Consecutive days where every habit due that day was completed. */
   streak: number;
-  /** True when every main quest habit due today is already done. */
+  /** True when every daily quest habit due today is already done. */
   todayTrainingDone: boolean;
   progress: LevelProgress;
   rank: Rank;

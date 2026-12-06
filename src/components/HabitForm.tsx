@@ -1,6 +1,6 @@
 /**
  * Habit Form Component
- * Expandable accordion form for creating new main quest habits with a target,
+ * Expandable accordion form for creating new daily quest habits with a target,
  * cue trigger, and weekly goal frequency.
  */
 

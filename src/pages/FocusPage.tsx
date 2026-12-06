@@ -1,6 +1,6 @@
 /**
  * Focus Page View
- * Pomodoro timer arena allowing users to pick a single main quest habit or a
+ * Pomodoro timer arena allowing users to pick a single daily quest habit or a
  * side quest to focus on, with a custom option when the board is empty.
  */
 
@@ -68,7 +68,7 @@ export function FocusPage({
     .filter((h) => h.active && !checkinFor(h.id, today))
     .map((h) => ({ id: h.id, title: h.name, icon: '🌿' }));
   const quests: FocusOption[] = open.map((t) => ({ id: t.id, title: t.title, icon: '📜' }));
-  // Main quest (habits) first — they are what the day is really about.
+  // Daily quest (habits) first — they are what the day is really about.
   const options = [...trainings, ...quests];
   const [focusId, setFocusId] = useState<string | null>(null);
   const [custom, setCustom] = useState<string | null>(null);
@@ -135,7 +135,7 @@ export function FocusPage({
               className="mt-1.5 min-h-[48px] w-full rounded-2xl border border-cream-200 bg-cream-50 px-4 text-[15px] focus:border-lagoon-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900"
             >
               {trainings.length > 0 ? (
-                <optgroup label="Main quest">
+                <optgroup label="Daily quest">
                   {trainings.map((h) => (
                     <option key={h.id} value={h.id}>
                       {h.icon} {h.title}
