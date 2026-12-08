@@ -39,9 +39,11 @@ export function useAttendance() {
     void storage.saveAttendance(attendance).catch(() => undefined);
   }, [attendance, storage]);
 
-  /** Marks a slot for that day and stores the exact tap time. */
-  const mark = useCallback((date: string, slot: AttendanceSlot) => {
-    setAttendance((prev) => stampAttendance(prev, date, slot, new Date().toISOString()));
+  /** Marks a slot for that day and stores the exact stamp time. */
+  const mark = useCallback((date: string, slot: AttendanceSlot, at?: string) => {
+    setAttendance((prev) =>
+      stampAttendance(prev, date, slot, at ?? new Date().toISOString()),
+    );
   }, []);
 
   const attendanceOn = useCallback(

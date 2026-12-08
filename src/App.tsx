@@ -128,7 +128,7 @@ function Shell({
         slot={gate}
         date={today}
         streak={game.streak}
-        onConfirm={() => attendanceApi.mark(today, gate)}
+        onConfirm={(at) => attendanceApi.mark(today, gate, at)}
       />
     );
   }

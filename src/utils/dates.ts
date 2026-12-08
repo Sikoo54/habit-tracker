@@ -75,6 +75,26 @@ export function formatDateShort(key: string): string {
   return `${d.getDate()} ${BULAN[d.getMonth()]?.slice(0, 3)} ${d.getFullYear()}`;
 }
 
+/** Local wall-clock time as HH:MM, used to prefill the attendance picker. */
+export function timeInputLabel(d: Date): string {
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+/**
+ * Turns a local date key plus an HH:MM value into an ISO timestamp.
+ * Returns null for malformed times so callers can fall back to "now".
+ */
+export function isoFromLocalTime(dateKey: string, hhmm: string): string | null {
+  const match = /^(\d{2}):(\d{2})$/.exec(hhmm);
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return null;
+  const d = parseDateKey(dateKey);
+  d.setHours(hours, minutes, 0, 0);
+  return d.toISOString();
+}
+
 /** Generates a unique collision-resistant ID with a given prefix */
 export function createId(prefix: string): string {
   return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;

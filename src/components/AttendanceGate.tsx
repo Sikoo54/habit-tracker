@@ -1,19 +1,21 @@
 /**
  * Attendance Gate Component
  * Full-screen blocking modal displayed in morning (from 04:00) and night (from 22:00)
- * prompting climbers to log their wake-up and bed-time attendance.
+ * prompting climbers to log their wake-up and bed-time attendance. The morning gate
+ * lets them correct the actual wake time before it is stamped.
  */
 
-import type { ReactNode } from 'react';
-import type { AttendanceSlot } from '../game/attendance';
-import { formatTanggalID } from '../utils/dates';
+import { useState, type ReactNode } from 'react';
+import { MORNING_START_HOUR, type AttendanceSlot } from '../game/attendance';
+import { formatTanggalID, isoFromLocalTime, pad2, timeInputLabel } from '../utils/dates';
 import { showsStreak } from '../utils/streak';
 
 interface Props {
   slot: AttendanceSlot;
   date: string;
   streak: number;
-  onConfirm: () => void;
+  /** Morning passes the corrected wake time; night stamps "now". */
+  onConfirm: (at?: string) => void;
 }
 
 /**
@@ -22,6 +24,19 @@ interface Props {
  */
 export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactNode {
   const morning = slot === 'morning';
+  const [wakeAt, setWakeAt] = useState(() => timeInputLabel(new Date()));
+  // Recomputed on render: the picker must never accept a future wake time.
+  const maxWake = timeInputLabel(new Date());
+
+  const confirm = () => {
+    if (!morning) {
+      onConfirm();
+      return;
+    }
+    const picked = isoFromLocalTime(date, wakeAt);
+    const nowIso = new Date().toISOString();
+    onConfirm(picked && picked <= nowIso ? picked : nowIso);
+  };
 
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-pine-800 px-6 text-cream-50">
@@ -51,7 +66,7 @@ export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactN
 
         <p className="mx-auto mt-4 max-w-sm text-[15px] leading-relaxed text-cream-200/75">
           {morning
-            ? 'Sign the logbook before the climb. One tap starts the day and saves your wake-up time.'
+            ? 'Sign the logbook before the climb. Pick when you actually got up — the day starts there.'
             : 'Close the logbook before sleep. One tap ends the day.'}
         </p>
 
@@ -60,14 +75,39 @@ export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactN
           {showsStreak(streak) ? `${streak}-day daily quest streak` : 'Daily habits build the streak'}
         </p>
 
-        <button
-          type="button"
-          autoFocus
-          onClick={onConfirm}
-          className="mt-8 min-h-[56px] w-full rounded-2xl bg-summit-500 px-6 text-base font-bold text-pine-800 transition-colors hover:bg-summit-600"
+        <form
+          className="mt-8"
+          onSubmit={(e) => {
+            e.preventDefault();
+            confirm();
+          }}
         >
-          {morning ? "I'm awake — begin" : "I'm off to bed"}
-        </button>
+          {morning ? (
+            <label className="mx-auto block w-full max-w-[220px] text-left">
+              <span className="section-title text-cream-200/70">Woke at</span>
+              <input
+                type="time"
+                value={wakeAt}
+                onChange={(e) => setWakeAt(e.target.value)}
+                min={`${pad2(MORNING_START_HOUR)}:00`}
+                max={maxWake}
+                required
+                className="mt-2 w-full rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-center font-display text-3xl font-semibold tabular-nums text-cream-50 [color-scheme:dark] focus:border-summit-500 focus:outline-none"
+              />
+              <span className="mt-1.5 block text-xs text-cream-200/60">
+                Opened the app later? Pick your real wake time.
+              </span>
+            </label>
+          ) : null}
+
+          <button
+            type="submit"
+            autoFocus
+            className={`${morning ? 'mt-5' : 'mt-8'} min-h-[56px] w-full rounded-2xl bg-summit-500 px-6 text-base font-bold text-pine-800 transition-colors hover:bg-summit-600`}
+          >
+            {morning ? "I'm awake — begin" : "I'm off to bed"}
+          </button>
+        </form>
       </div>
     </main>
   );
