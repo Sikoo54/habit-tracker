@@ -5,7 +5,7 @@
  * lets them correct the actual wake time before it is stamped.
  */
 
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { MORNING_START_HOUR, type AttendanceSlot } from '../game/attendance';
 import { formatTanggalID, isoFromLocalTime, pad2, timeInputLabel } from '../utils/dates';
 import { showsStreak } from '../utils/streak';
@@ -25,8 +25,23 @@ interface Props {
 export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactNode {
   const morning = slot === 'morning';
   const [wakeAt, setWakeAt] = useState(() => timeInputLabel(new Date()));
+  const wakeRef = useRef<HTMLInputElement>(null);
   // Recomputed on render: the picker must never accept a future wake time.
   const maxWake = timeInputLabel(new Date());
+
+  // The native time field only shows its clock affordance on hover in some
+  // browsers, so an explicit Change button opens the picker for everyone.
+  const openPicker = () => {
+    const el = wakeRef.current;
+    if (!el) return;
+    const picker = el as HTMLInputElement & { showPicker?: () => void };
+    try {
+      if (picker.showPicker) picker.showPicker();
+      else el.focus();
+    } catch {
+      el.focus();
+    }
+  };
 
   const confirm = () => {
     if (!morning) {
@@ -83,21 +98,37 @@ export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactN
           }}
         >
           {morning ? (
-            <label className="mx-auto block w-full max-w-[220px] text-left">
-              <span className="section-title text-cream-200/70">Woke at</span>
-              <input
-                type="time"
-                value={wakeAt}
-                onChange={(e) => setWakeAt(e.target.value)}
-                min={`${pad2(MORNING_START_HOUR)}:00`}
-                max={maxWake}
-                required
-                className="mt-2 w-full rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-center font-display text-3xl font-semibold tabular-nums text-cream-50 [color-scheme:dark] focus:border-summit-500 focus:outline-none"
-              />
-              <span className="mt-1.5 block text-xs text-cream-200/60">
-                Opened the app later? Pick your real wake time.
-              </span>
-            </label>
+            <div className="mx-auto w-full max-w-[340px]">
+              <label
+                htmlFor="wake-time"
+                className="section-title block text-left text-cream-200/70"
+              >
+                Woke at
+              </label>
+              <div className="mt-2 flex items-stretch gap-1.5 rounded-2xl border border-white/15 bg-white/10 p-1.5 transition-colors hover:border-white/25 focus-within:border-summit-500">
+                <input
+                  id="wake-time"
+                  ref={wakeRef}
+                  type="time"
+                  value={wakeAt}
+                  onChange={(e) => setWakeAt(e.target.value)}
+                  min={`${pad2(MORNING_START_HOUR)}:00`}
+                  max={maxWake}
+                  required
+                  className="min-w-0 flex-1 cursor-pointer appearance-none rounded-xl bg-transparent px-2 py-1 text-center font-display text-3xl font-semibold tabular-nums text-cream-50 [color-scheme:dark] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={openPicker}
+                  className="flex shrink-0 items-center gap-1 self-center rounded-xl bg-white/10 px-2.5 py-2 text-[11px] font-bold uppercase tracking-wide text-cream-100 transition-colors hover:bg-white/20"
+                >
+                  <span aria-hidden="true">✎</span> Change
+                </button>
+              </div>
+              <p className="mt-1.5 text-center text-xs text-cream-200/60">
+                Got up earlier? Tap the time or Change.
+              </p>
+            </div>
           ) : null}
 
           <button
