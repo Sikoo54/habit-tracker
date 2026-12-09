@@ -74,19 +74,60 @@ describe('daySummary', () => {
     expect(day.questsDone).toBe(1);
   });
 
-  it('reads wake and bed times from the morning and night taps', () => {
+  it('pairs this morning with the bed from the night before', () => {
+    const attendance: Attendance[] = [
+      {
+        date: '2026-11-18',
+        morning: false,
+        night: true,
+        nightAt: localIso(2026, 11, 18, 22, 5),
+      },
+      {
+        date: '2026-11-19',
+        morning: true,
+        night: false,
+        morningAt: localIso(2026, 11, 19, 5, 42),
+      },
+    ];
+    const day = daySummary('2026-11-19', habits, checkins, [], [], attendance);
+    expect(day.wake).toBe('05:42');
+    expect(day.bed).toBe('22:05');
+    expect(day.sleep).toBe(7 * 60 + 37);
+  });
+
+  it('does not show tonight’s bed on this morning’s log', () => {
     const attendance: Attendance[] = [
       {
         date: '2026-11-19',
         morning: true,
         night: true,
         morningAt: localIso(2026, 11, 19, 5, 42),
-        nightAt: localIso(2026, 11, 19, 22, 5),
+        nightAt: localIso(2026, 11, 19, 23, 10),
       },
     ];
     const day = daySummary('2026-11-19', habits, checkins, [], [], attendance);
-    expect(day.wake).toBe('05:42');
-    expect(day.bed).toBe('22:05');
+    expect(day.bed).toBe('');
+    expect(day.sleep).toBeNull();
+  });
+
+  it('keeps a bed after midnight with the same morning', () => {
+    const attendance: Attendance[] = [
+      {
+        date: '2026-11-18',
+        morning: false,
+        night: true,
+        nightAt: localIso(2026, 11, 19, 0, 30),
+      },
+      {
+        date: '2026-11-19',
+        morning: true,
+        night: false,
+        morningAt: localIso(2026, 11, 19, 6, 40),
+      },
+    ];
+    const day = daySummary('2026-11-19', habits, checkins, [], [], attendance);
+    expect(day.bed).toBe('00:30');
+    expect(day.sleep).toBe(6 * 60 + 10);
   });
 
   it('leaves the times empty for older records without stamps', () => {

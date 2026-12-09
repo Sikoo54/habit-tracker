@@ -75,6 +75,12 @@ export function formatDateShort(key: string): string {
   return `${d.getDate()} ${BULAN[d.getMonth()]?.slice(0, 3)} ${d.getFullYear()}`;
 }
 
+/** Compact weekday and date, such as "Thu 9 Dec", for tight tiles. */
+export function formatWeekdayShort(key: string): string {
+  const d = parseDateKey(key);
+  return `${HARI[d.getDay()]?.slice(0, 3)} ${d.getDate()} ${BULAN[d.getMonth()]?.slice(0, 3)}`;
+}
+
 /** Local wall-clock time as HH:MM, used to prefill the attendance picker. */
 export function timeInputLabel(d: Date): string {
   return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;

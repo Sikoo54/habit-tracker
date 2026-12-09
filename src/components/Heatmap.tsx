@@ -6,10 +6,10 @@
  */
 
 import { useMemo, useState, type ReactNode } from 'react';
-import { clockLabel } from '../game/attendance';
+import { clockLabel, formatSleep, sleepForDate } from '../game/attendance';
 import type { Attendance, Checkin, Habit } from '../types';
 import { annualHeatmap, type HeatCell } from '../utils/stats';
-import { formatTanggalID } from '../utils/dates';
+import { addDays, formatTanggalID } from '../utils/dates';
 
 const DAY_LABELS = ['', 'Mon', '', 'Wed', '', 'Fri', ''];
 
@@ -29,13 +29,17 @@ interface Hover {
 }
 
 /** Accessible label for a square; also used as the tooltip fallback. */
-function cellLabel(cell: HeatCell, record: Attendance | undefined): string {
+function cellLabel(
+  cell: HeatCell,
+  wake: string,
+  bed: string,
+  sleep: number | null,
+): string {
   if (cell.future) return cell.date;
   const parts = [`${cell.date}: ${cell.count} of ${cell.total} habits`];
-  const wake = clockLabel(record?.morningAt);
-  const bed = clockLabel(record?.nightAt);
   if (wake) parts.push(`awake ${wake}`);
-  if (bed) parts.push(`bed ${bed}`);
+  if (sleep !== null) parts.push(`slept ${formatSleep(sleep)}`);
+  else if (bed) parts.push(`bed ${bed} the night before`);
   return parts.join(', ');
 }
 
@@ -61,7 +65,10 @@ export function Heatmap({ habits, checkins, attendance, today, onSelectDay }: Pr
 
   const hovered = hover ? byDate.get(hover.cell.date) : undefined;
   const hoveredWake = clockLabel(hovered?.morningAt);
-  const hoveredBed = clockLabel(hovered?.nightAt);
+  const hoveredBed = clockLabel(
+    hover ? byDate.get(addDays(hover.cell.date, -1))?.nightAt : undefined,
+  );
+  const hoveredSleep = hover ? sleepForDate(attendance, hover.cell.date) : null;
 
   return (
     <div>
@@ -122,7 +129,12 @@ export function Heatmap({ habits, checkins, attendance, today, onSelectDay }: Pr
                   key={c.date}
                   type="button"
                   tabIndex={-1}
-                  aria-label={cellLabel(c, byDate.get(c.date))}
+                  aria-label={cellLabel(
+                    c,
+                    clockLabel(byDate.get(c.date)?.morningAt),
+                    clockLabel(byDate.get(addDays(c.date, -1))?.nightAt),
+                    sleepForDate(attendance, c.date),
+                  )}
                   onClick={() => {
                     setHover(null);
                     onSelectDay(c.date);
@@ -183,9 +195,13 @@ export function Heatmap({ habits, checkins, attendance, today, onSelectDay }: Pr
               <span aria-hidden="true">🌅</span> Awake {hoveredWake}
             </p>
           ) : null}
-          {hoveredBed ? (
+          {hoveredSleep !== null ? (
             <p className="mt-0.5 text-[11px] font-semibold tabular-nums">
-              <span aria-hidden="true">🌙</span> Bed {hoveredBed}
+              <span aria-hidden="true">🌙</span> Slept {formatSleep(hoveredSleep)}
+            </p>
+          ) : hoveredBed ? (
+            <p className="mt-0.5 text-[11px] font-semibold tabular-nums">
+              <span aria-hidden="true">🌙</span> Bed {hoveredBed} the night before
             </p>
           ) : null}
           <p className="mt-1 text-[10px] text-slate-400">Click for the full day</p>

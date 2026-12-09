@@ -5,7 +5,7 @@
  */
 
 import type { Attendance } from '../types';
-import { addDays, pad2 } from '../utils/dates';
+import { addDays, isoFromLocalTime, pad2, toDateKey } from '../utils/dates';
 
 // Morning/night absen: the point is opening the app at wake and before bed.
 // XP is derived from the flags — no separate score to drift out of sync.
@@ -101,11 +101,39 @@ export function setAttendanceTime(
 }
 
 /** Local clock time as HH:MM; empty when the timestamp is missing or unreadable. */
-export function clockLabel(iso: string | undefined): string {
+export function clockLabel(iso: string | null | undefined): string {
   if (!iso) return '';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/** Local calendar date of a stamp; empty when missing or unreadable. */
+export function stampDateKey(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  return toDateKey(date);
+}
+
+/**
+ * Bed stamp that pairs with a date's morning: the night saved on the day
+ * before, which may itself fall after midnight.
+ */
+export function bedStampForDate(attendance: Attendance[], date: string): string | undefined {
+  return attendanceFor(attendance, addDays(date, -1))?.nightAt;
+}
+
+/**
+ * Turns a bed time typed in day D's detail into a stamp on the right night:
+ * times from noon onward belong to D-1's evening, earlier times to D after
+ * midnight. Returns null for a malformed time.
+ */
+export function bedIsoForInput(date: string, hhmm: string): string | null {
+  const hour = Number(hhmm.slice(0, 2));
+  if (!Number.isFinite(hour)) return null;
+  const night = hour < 12 ? date : addDays(date, -1);
+  return isoFromLocalTime(night, hhmm);
 }
 
 /** Days with any absen — counts as activity for the global daily streak. */

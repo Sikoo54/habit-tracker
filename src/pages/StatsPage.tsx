@@ -96,7 +96,7 @@ export function StatsPage({
         tasks={tasks}
         reflections={reflections}
         attendance={attendanceApi.attendance}
-        onSetTime={(slot, at) => attendanceApi.setStamp(openDay, slot, at)}
+        onSetTime={(day, slot, at) => attendanceApi.setStamp(day, slot, at)}
         onSelectDate={setOpenDay}
         onClose={() => setOpenDay(null)}
       />

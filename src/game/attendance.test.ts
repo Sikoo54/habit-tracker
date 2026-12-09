@@ -10,6 +10,8 @@ import {
   attendedDates,
   attendanceFor,
   attendanceXp,
+  bedIsoForInput,
+  bedStampForDate,
   clockLabel,
   formatSleep,
   gateFor,
@@ -17,6 +19,7 @@ import {
   sleepForDate,
   sleepMinutes,
   stampAttendance,
+  stampDateKey,
   toggleAttendance,
 } from './attendance';
 
@@ -170,6 +173,31 @@ describe('setAttendanceTime', () => {
       nightAt: at(19, 23, 0),
     });
     expect(setAttendanceTime(morningCleared, '2026-11-19', 'night', null)).toEqual([]);
+  });
+});
+
+describe('bed time pairing', () => {
+  it('reads the night saved on the day before', () => {
+    const list: Attendance[] = [
+      { date: '2026-11-18', morning: true, night: true, nightAt: at(18, 23, 10) },
+    ];
+    expect(bedStampForDate(list, '2026-11-19')).toBe(at(18, 23, 10));
+    expect(bedStampForDate(list, '2026-11-18')).toBeUndefined();
+  });
+
+  it('puts evening times on the night before and early times after midnight', () => {
+    const evening = bedIsoForInput('2026-11-19', '22:15');
+    expect(stampDateKey(evening)).toBe('2026-11-18');
+    const late = bedIsoForInput('2026-11-19', '00:30');
+    expect(stampDateKey(late)).toBe('2026-11-19');
+    expect(clockLabel(late)).toBe('00:30');
+  });
+
+  it('rejects malformed bed times', () => {
+    expect(bedIsoForInput('2026-11-19', '')).toBeNull();
+    expect(bedIsoForInput('2026-11-19', '8:15')).toBeNull();
+    expect(bedIsoForInput('2026-11-19', '24:00')).toBeNull();
+    expect(stampDateKey(undefined)).toBe('');
   });
 });
 

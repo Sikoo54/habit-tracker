@@ -5,12 +5,18 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { isoFromLocalTime, timeInputLabel } from './dates';
+import { formatWeekdayShort, isoFromLocalTime, timeInputLabel } from './dates';
 
 describe('timeInputLabel', () => {
   it('formats a local clock time as HH:MM', () => {
     expect(timeInputLabel(new Date(2026, 11, 8, 5, 7))).toBe('05:07');
     expect(timeInputLabel(new Date(2026, 11, 8, 22, 45))).toBe('22:45');
+  });
+});
+
+describe('formatWeekdayShort', () => {
+  it('shortens weekday and month', () => {
+    expect(formatWeekdayShort('2026-12-09')).toBe('Wed 9 Dec');
   });
 });
 

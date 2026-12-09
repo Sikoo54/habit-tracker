@@ -1,14 +1,28 @@
 /**
  * Day Detail Panel
- * Full-screen takeover for one day picked from the activity calendar: editable
- * wake and bed times, habits, side quests, the reflection, and XP earned.
- * Previous/next buttons make it usable on a phone where calendar squares are tiny.
+ * Full-screen takeover for one day picked from the activity calendar. The sleep
+ * pair is the night before plus that morning, followed by habits, side quests,
+ * the reflection, and XP earned. Previous/next buttons make it usable on a
+ * phone where calendar squares are tiny.
  */
 
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Attendance, Checkin, Habit, Reflection, Task } from '../types';
-import type { AttendanceSlot } from '../game/attendance';
-import { addDays, formatDateShort, formatTanggalID, isoFromLocalTime, timeInputLabel } from '../utils/dates';
+import {
+  bedIsoForInput,
+  bedStampForDate,
+  formatSleep,
+  stampDateKey,
+  type AttendanceSlot,
+} from '../game/attendance';
+import {
+  addDays,
+  formatDateShort,
+  formatTanggalID,
+  formatWeekdayShort,
+  isoFromLocalTime,
+  timeInputLabel,
+} from '../utils/dates';
 import { daySummary } from '../utils/dayDetail';
 
 interface Props {
@@ -19,7 +33,8 @@ interface Props {
   tasks: Task[];
   reflections: Reflection[];
   attendance: Attendance[];
-  onSetTime: (slot: AttendanceSlot, at: string | null) => void;
+  /** Writes a stamp to a specific attendance row, or clears it with null. */
+  onSetTime: (day: string, slot: AttendanceSlot, at: string | null) => void;
   onSelectDate: (date: string) => void;
   onClose: () => void;
 }
@@ -29,18 +44,20 @@ function TimeTile({
   label,
   emoji,
   time,
+  dateLabel,
   max,
   onChange,
 }: {
   label: string;
   emoji: string;
   time: string;
-  max: string;
+  dateLabel: string;
+  max?: string;
   onChange: (value: string) => void;
 }): ReactNode {
   return (
     <label className="group block cursor-pointer rounded-2xl border border-cream-200 bg-cream-100/60 px-3 py-2.5 transition-colors hover:border-summit-500/50 focus-within:border-summit-500 dark:border-slate-700 dark:bg-slate-800/40">
-      <span className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500 dark:text-slate-400">
+      <span className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-500 dark:text-slate-400">
         <span>
           <span aria-hidden="true" className="mr-1">
             {emoji}
@@ -60,8 +77,9 @@ function TimeTile({
         max={max}
         onChange={(e) => onChange(e.target.value)}
         aria-label={`${label} time`}
-        className="mt-0.5 w-full cursor-pointer bg-transparent font-display text-2xl font-semibold tabular-nums tracking-tight text-ink-700 [color-scheme:light] focus:outline-none dark:text-cream-50 dark:[color-scheme:dark]"
+        className="mt-1 w-full cursor-pointer bg-transparent font-display text-2xl font-semibold tabular-nums tracking-tight text-ink-700 [color-scheme:light] focus:outline-none dark:text-cream-50 dark:[color-scheme:dark]"
       />
+      <span className="block text-[10px] font-medium leading-none text-slate-400">{dateLabel}</span>
     </label>
   );
 }
@@ -102,6 +120,7 @@ export function DayDetail({
   onClose,
 }: Props): ReactNode {
   const closeRef = useRef<HTMLButtonElement>(null);
+  const [timeError, setTimeError] = useState('');
   const summary = useMemo(
     () => daySummary(date, habits, checkins, tasks, reflections, attendance),
     [date, habits, checkins, tasks, reflections, attendance],
@@ -130,17 +149,29 @@ export function DayDetail({
   const prev = addDays(date, -1);
   const next = addDays(date, 1);
   const canGoNext = next <= today;
-  const maxTime = date === today ? timeInputLabel(new Date()) : '23:59';
+  const maxWake = date === today ? timeInputLabel(new Date()) : '23:59';
+  const bedIso = bedStampForDate(attendance, date);
+  const bedDay = stampDateKey(bedIso) || prev;
 
-  // Empty input clears the stamp; otherwise convert the chosen HH:MM back to
-  // the day's timestamp so the gate and this editor share one data shape.
+  // Wake writes to this day; bed writes to the night before, where a time
+  // before noon lands after midnight. Future stamps are refused, not clamped.
   const setTime = (slot: AttendanceSlot, raw: string): void => {
     if (!raw) {
-      onSetTime(slot, null);
+      setTimeError('');
+      onSetTime(slot === 'night' ? prev : date, slot, null);
       return;
     }
-    const iso = isoFromLocalTime(date, raw);
-    if (iso) onSetTime(slot, iso);
+    const iso = slot === 'morning' ? isoFromLocalTime(date, raw) : bedIsoForInput(date, raw);
+    if (!iso) {
+      setTimeError('That time could not be read.');
+      return;
+    }
+    if (date === today && new Date(iso).getTime() > Date.now()) {
+      setTimeError('That time is still ahead. Pick an earlier one.');
+      return;
+    }
+    setTimeError('');
+    onSetTime(slot === 'night' ? prev : date, slot, iso);
   };
   const habitLine =
     summary.habits.length === 0
@@ -190,19 +221,30 @@ export function DayDetail({
               label="Wake-up"
               emoji="🌅"
               time={summary.wake}
-              max={maxTime}
+              dateLabel={formatWeekdayShort(date)}
+              max={maxWake}
               onChange={(value) => setTime('morning', value)}
             />
             <TimeTile
               label="Bedtime"
               emoji="🌙"
               time={summary.bed}
-              max={maxTime}
+              dateLabel={formatWeekdayShort(bedDay)}
               onChange={(value) => setTime('night', value)}
             />
           </div>
-          <p className="mt-2 text-[11px] text-slate-400">
-            Tap a time to correct it. Empty means no stamp was saved that day.
+          {timeError ? (
+            <p
+              role="alert"
+              className="mt-2 text-[11px] font-semibold text-ember-600 dark:text-ember-300"
+            >
+              {timeError}
+            </p>
+          ) : null}
+          <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+            {summary.sleep !== null ? `Slept ${formatSleep(summary.sleep)} · ` : ''}
+            Bedtime is the night before; before-noon times count as after midnight. Tap a time to
+            correct it, or clear it to remove the stamp.
           </p>
 
           <section className="mt-5">

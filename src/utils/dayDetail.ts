@@ -5,7 +5,7 @@
  * wake/bed times saved by the attendance gate.
  */
 
-import { ATTENDANCE_XP, clockLabel } from '../game/attendance';
+import { ATTENDANCE_XP, bedStampForDate, clockLabel, sleepForDate } from '../game/attendance';
 import { xpForCheckin, xpForReflection, xpForTask } from '../game/xp';
 import type { Attendance, Checkin, Habit, Reflection, Task } from '../types';
 import { habitsOn } from './checkins';
@@ -40,8 +40,10 @@ export interface DaySummary {
   questsDone: number;
   /** Wake time as HH:MM; empty when that day has no morning stamp. */
   wake: string;
-  /** Bed time as HH:MM; empty when that day has no night stamp. */
+  /** Bed time as HH:MM from the night before; empty when that night has no stamp. */
   bed: string;
+  /** Minutes slept into this morning; null until both stamps exist. */
+  sleep: number | null;
   reflection: DayReflection | null;
   /** XP banked on that day, using the same values as the total XP counter. */
   xp: number;
@@ -73,6 +75,7 @@ export function daySummary(
     .map((t) => ({ id: t.id, title: t.title, done: t.done }));
 
   const record = attendance.find((a) => a.date === date);
+  const bedIso = bedStampForDate(attendance, date);
   const reflection = reflections.find((r) => r.date === date) ?? null;
   const habitsDone = habitRows.filter((h) => h.done).length;
   const questsDone = quests.filter((q) => q.done).length;
@@ -94,7 +97,8 @@ export function daySummary(
     habitsDone,
     questsDone,
     wake: clockLabel(record?.morningAt),
-    bed: clockLabel(record?.nightAt),
+    bed: clockLabel(bedIso),
+    sleep: sleepForDate(attendance, date),
     reflection: reflection
       ? { mood: reflection.mood, energy: reflection.energy, wentWell: reflection.wentWell }
       : null,
@@ -104,6 +108,7 @@ export function daySummary(
       questsDone > 0 ||
       reflection !== null ||
       Boolean(record?.morning) ||
-      Boolean(record?.night),
+      Boolean(record?.night) ||
+      Boolean(bedIso),
   };
 }
