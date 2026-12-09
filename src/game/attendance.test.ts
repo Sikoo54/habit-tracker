@@ -13,6 +13,7 @@ import {
   clockLabel,
   formatSleep,
   gateFor,
+  setAttendanceTime,
   sleepForDate,
   sleepMinutes,
   stampAttendance,
@@ -125,6 +126,50 @@ describe('attendedDates', () => {
   it('includes only days with at least one slot', () => {
     const dates = attendedDates([day('2026-10-20', true, false), day('2026-10-19', false, false)]);
     expect(dates).toEqual(new Set(['2026-10-20']));
+  });
+});
+
+describe('setAttendanceTime', () => {
+  it('sets a time and marks its slot', () => {
+    expect(setAttendanceTime([], '2026-11-19', 'morning', at(19, 6, 5))).toEqual([
+      { date: '2026-11-19', morning: true, night: false, morningAt: at(19, 6, 5) },
+    ]);
+  });
+
+  it('overwrites an existing stamp without touching the other slot', () => {
+    const start = [
+      {
+        date: '2026-11-19',
+        morning: true,
+        night: true,
+        morningAt: at(19, 6, 0),
+        nightAt: at(19, 23, 0),
+      },
+    ];
+    const next = setAttendanceTime(start, '2026-11-19', 'morning', at(19, 7, 30));
+    expect(attendanceFor(next, '2026-11-19')).toMatchObject({
+      morningAt: at(19, 7, 30),
+      nightAt: at(19, 23, 0),
+    });
+  });
+
+  it('clears one slot and drops the row when the other is empty', () => {
+    const both = [
+      {
+        date: '2026-11-19',
+        morning: true,
+        night: true,
+        morningAt: at(19, 6, 0),
+        nightAt: at(19, 23, 0),
+      },
+    ];
+    const morningCleared = setAttendanceTime(both, '2026-11-19', 'morning', null);
+    expect(attendanceFor(morningCleared, '2026-11-19')).toMatchObject({
+      morning: false,
+      night: true,
+      nightAt: at(19, 23, 0),
+    });
+    expect(setAttendanceTime(morningCleared, '2026-11-19', 'night', null)).toEqual([]);
   });
 });
 

@@ -75,6 +75,31 @@ export function stampAttendance(
   return [...others, next];
 }
 
+/**
+ * Sets or clears one slot's time. Setting a time also marks the slot; clearing
+ * keeps the other slot and its time intact. Used by the day-detail editor.
+ */
+export function setAttendanceTime(
+  attendance: Attendance[],
+  date: string,
+  slot: AttendanceSlot,
+  at: string | null,
+): Attendance[] {
+  const cur = attendanceFor(attendance, date);
+  const morning = slot === 'morning' ? at !== null : (cur?.morning ?? false);
+  const night = slot === 'night' ? at !== null : (cur?.night ?? false);
+  const morningAt = slot === 'morning' ? (at ?? undefined) : cur?.morningAt;
+  const nightAt = slot === 'night' ? (at ?? undefined) : cur?.nightAt;
+
+  const others = attendance.filter((a) => a.date !== date);
+  if (!morning && !night) return others;
+
+  const next: Attendance = { date, morning, night };
+  if (morningAt) next.morningAt = morningAt;
+  if (nightAt) next.nightAt = nightAt;
+  return [...others, next];
+}
+
 /** Local clock time as HH:MM; empty when the timestamp is missing or unreadable. */
 export function clockLabel(iso: string | undefined): string {
   if (!iso) return '';

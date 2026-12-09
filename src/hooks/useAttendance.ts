@@ -5,7 +5,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { attendanceFor, stampAttendance, type AttendanceSlot } from '../game/attendance';
+import { attendanceFor, setAttendanceTime, stampAttendance, type AttendanceSlot } from '../game/attendance';
 import { useStorage } from '../storage/StorageContext';
 import type { Attendance } from '../types';
 
@@ -46,10 +46,15 @@ export function useAttendance() {
     );
   }, []);
 
+  /** Overwrites (or clears with null) one slot's time from the history editor. */
+  const setStamp = useCallback((date: string, slot: AttendanceSlot, at: string | null) => {
+    setAttendance((prev) => setAttendanceTime(prev, date, slot, at));
+  }, []);
+
   const attendanceOn = useCallback(
     (date: string): Attendance | null => attendanceFor(attendance, date),
     [attendance],
   );
 
-  return { attendance, loading, mark, attendanceOn };
+  return { attendance, loading, mark, setStamp, attendanceOn };
 }

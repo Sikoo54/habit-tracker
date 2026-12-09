@@ -1,13 +1,14 @@
 /**
  * Day Detail Panel
- * Full-screen takeover for one day picked from the activity calendar: wake and
- * bed times, habits, side quests, the reflection, and XP earned. Previous/next
- * buttons make it usable on a phone where calendar squares are tiny.
+ * Full-screen takeover for one day picked from the activity calendar: editable
+ * wake and bed times, habits, side quests, the reflection, and XP earned.
+ * Previous/next buttons make it usable on a phone where calendar squares are tiny.
  */
 
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import type { Attendance, Checkin, Habit, Reflection, Task } from '../types';
-import { addDays, formatDateShort, formatTanggalID } from '../utils/dates';
+import type { AttendanceSlot } from '../game/attendance';
+import { addDays, formatDateShort, formatTanggalID, isoFromLocalTime, timeInputLabel } from '../utils/dates';
 import { daySummary } from '../utils/dayDetail';
 
 interface Props {
@@ -18,36 +19,50 @@ interface Props {
   tasks: Task[];
   reflections: Reflection[];
   attendance: Attendance[];
+  onSetTime: (slot: AttendanceSlot, at: string | null) => void;
   onSelectDate: (date: string) => void;
   onClose: () => void;
 }
 
-/** One-time tile: wake-up or bedtime clock saved by the gate. */
+/** Editable wake-up or bedtime clock saved by the gate. */
 function TimeTile({
   label,
   emoji,
   time,
+  max,
+  onChange,
 }: {
   label: string;
   emoji: string;
   time: string;
+  max: string;
+  onChange: (value: string) => void;
 }): ReactNode {
   return (
-    <div className="rounded-2xl border border-cream-200 bg-cream-100/60 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-800/40">
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500 dark:text-slate-400">
-        <span aria-hidden="true" className="mr-1">
-          {emoji}
+    <label className="group block cursor-pointer rounded-2xl border border-cream-200 bg-cream-100/60 px-3 py-2.5 transition-colors hover:border-summit-500/50 focus-within:border-summit-500 dark:border-slate-700 dark:bg-slate-800/40">
+      <span className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-ink-500 dark:text-slate-400">
+        <span>
+          <span aria-hidden="true" className="mr-1">
+            {emoji}
+          </span>
+          {label}
         </span>
-        {label}
-      </p>
-      {time ? (
-        <p className="mt-0.5 font-display text-2xl font-semibold tabular-nums tracking-tight">
-          {time}
-        </p>
-      ) : (
-        <p className="mt-1 text-sm font-medium text-slate-400">No tap saved</p>
-      )}
-    </div>
+        <span
+          aria-hidden="true"
+          className="text-slate-400 transition-colors group-hover:text-summit-500"
+        >
+          ✎
+        </span>
+      </span>
+      <input
+        type="time"
+        value={time}
+        max={max}
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={`${label} time`}
+        className="mt-0.5 w-full cursor-pointer bg-transparent font-display text-2xl font-semibold tabular-nums tracking-tight text-ink-700 [color-scheme:light] focus:outline-none dark:text-cream-50 dark:[color-scheme:dark]"
+      />
+    </label>
   );
 }
 
@@ -82,6 +97,7 @@ export function DayDetail({
   tasks,
   reflections,
   attendance,
+  onSetTime,
   onSelectDate,
   onClose,
 }: Props): ReactNode {
@@ -114,6 +130,18 @@ export function DayDetail({
   const prev = addDays(date, -1);
   const next = addDays(date, 1);
   const canGoNext = next <= today;
+  const maxTime = date === today ? timeInputLabel(new Date()) : '23:59';
+
+  // Empty input clears the stamp; otherwise convert the chosen HH:MM back to
+  // the day's timestamp so the gate and this editor share one data shape.
+  const setTime = (slot: AttendanceSlot, raw: string): void => {
+    if (!raw) {
+      onSetTime(slot, null);
+      return;
+    }
+    const iso = isoFromLocalTime(date, raw);
+    if (iso) onSetTime(slot, iso);
+  };
   const habitLine =
     summary.habits.length === 0
       ? 'No habits were due.'
@@ -158,12 +186,23 @@ export function DayDetail({
 
         <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
           <div className="grid grid-cols-2 gap-2">
-            <TimeTile label="Wake-up" emoji="🌅" time={summary.wake} />
-            <TimeTile label="Bedtime" emoji="🌙" time={summary.bed} />
+            <TimeTile
+              label="Wake-up"
+              emoji="🌅"
+              time={summary.wake}
+              max={maxTime}
+              onChange={(value) => setTime('morning', value)}
+            />
+            <TimeTile
+              label="Bedtime"
+              emoji="🌙"
+              time={summary.bed}
+              max={maxTime}
+              onChange={(value) => setTime('night', value)}
+            />
           </div>
           <p className="mt-2 text-[11px] text-slate-400">
-            Times come from the “I’m awake — begin” and night taps. Days before times were saved
-            stay empty.
+            Tap a time to correct it. Empty means no stamp was saved that day.
           </p>
 
           <section className="mt-5">

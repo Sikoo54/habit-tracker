@@ -64,7 +64,7 @@ function StatMark(): ReactNode {
 interface Props {
   habitsApi: Pick<ReturnType<typeof useHabits>, 'habits'>;
   checkinsApi: Pick<ReturnType<typeof useCheckins>, 'checkins'>;
-  attendanceApi: Pick<ReturnType<typeof useAttendance>, 'attendance'>;
+  attendanceApi: Pick<ReturnType<typeof useAttendance>, 'attendance' | 'setStamp'>;
   tasksApi: Pick<ReturnType<typeof useTasks>, 'tasks'>;
   reflectionsApi: Pick<ReturnType<typeof useReflections>, 'reflections'>;
   game: GameStats;
@@ -96,6 +96,7 @@ export function StatsPage({
         tasks={tasks}
         reflections={reflections}
         attendance={attendanceApi.attendance}
+        onSetTime={(slot, at) => attendanceApi.setStamp(openDay, slot, at)}
         onSelectDate={setOpenDay}
         onClose={() => setOpenDay(null)}
       />
