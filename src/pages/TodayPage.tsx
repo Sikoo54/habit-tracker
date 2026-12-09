@@ -16,7 +16,7 @@ import { HabitForm } from '../components/HabitForm';
 import { LeftoverBanner } from '../components/LeftoverBanner';
 import { TaskList } from '../components/TaskList';
 import { YesterdayBackfill } from '../components/YesterdayBackfill';
-import { clockLabel } from '../game/attendance';
+import { clockLabel, formatSleep, sleepMinutes } from '../game/attendance';
 import type { AppliedPenalty } from '../game/decay';
 import { streakReset } from '../game/trainingStreak';
 import type { useAttendance } from '../hooks/useAttendance';
@@ -64,7 +64,12 @@ export function TodayPage({
   const { checkins, toggleCheckin, setCheckin, checkinFor, removeCheckinsForHabit } = checkinsApi;
   const yesterday = addDays(today, -1);
   const backfillHabits = habitsOn(habits, yesterday);
-  const wakeTime = clockLabel(attendanceApi.attendanceOn(today)?.morningAt);
+  const wakeRecord = attendanceApi.attendanceOn(today);
+  const wakeTime = clockLabel(wakeRecord?.morningAt);
+  const sleep = sleepMinutes(
+    attendanceApi.attendanceOn(yesterday)?.nightAt,
+    wakeRecord?.morningAt,
+  );
 
   // Permanent delete also removes the habit's check-ins so no orphan XP or
   // invisible history is left behind. Archive remains the history-safe option.
@@ -171,6 +176,11 @@ export function TodayPage({
             {wakeTime ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-cream-200/70 px-2 py-0.5 text-[11px] font-bold tabular-nums text-ink-600 dark:bg-slate-800 dark:text-slate-300">
                 <span aria-hidden="true">🌅</span> Awake {wakeTime}
+              </span>
+            ) : null}
+            {sleep !== null ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-cream-200/70 px-2 py-0.5 text-[11px] font-bold tabular-nums text-ink-600 dark:bg-slate-800 dark:text-slate-300">
+                <span aria-hidden="true">🌙</span> Slept {formatSleep(sleep)}
               </span>
             ) : null}
           </div>

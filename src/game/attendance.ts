@@ -5,6 +5,7 @@
  */
 
 import type { Attendance } from '../types';
+import { addDays, pad2 } from '../utils/dates';
 
 // Morning/night absen: the point is opening the app at wake and before bed.
 // XP is derived from the flags — no separate score to drift out of sync.
@@ -91,6 +92,37 @@ export function attendedDates(attendance: Attendance[]): Set<string> {
   return s;
 }
 
+/**
+ * Minutes between going to bed and the next wake stamp. Both must parse and
+ * the span must be positive and under a day, otherwise the data is unusable.
+ */
+export function sleepMinutes(bedIso?: string, wakeIso?: string): number | null {
+  if (!bedIso || !wakeIso) return null;
+  const bed = new Date(bedIso).getTime();
+  const wake = new Date(wakeIso).getTime();
+  if (!Number.isFinite(bed) || !Number.isFinite(wake)) return null;
+  const minutes = Math.round((wake - bed) / 60_000);
+  if (minutes <= 0 || minutes > 24 * 60) return null;
+  return minutes;
+}
+
+/**
+ * Sleep for a given date: the night stamp from the day before paired with that
+ * date's morning stamp. Null until both sides of the night are logged.
+ */
+export function sleepForDate(attendance: Attendance[], date: string): number | null {
+  const bed = attendanceFor(attendance, addDays(date, -1))?.nightAt;
+  const wake = attendanceFor(attendance, date)?.morningAt;
+  return sleepMinutes(bed, wake);
+}
+
+/** Compact duration label, such as "7h 05m" or "45m". */
+export function formatSleep(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return hours > 0 ? `${hours}h ${pad2(mins)}m` : `${mins}m`;
+}
+
 // Full-screen absen window. Morning gate becomes available at 04:00 and
 // stays pending all day; night takes over at 22:00. Once a slot is marked,
 // that gate is done for the day.
@@ -98,6 +130,8 @@ export function attendedDates(attendance: Attendance[]): Set<string> {
 export const MORNING_START_HOUR = 4;
 /** Hour the night check-in takes over and the app is gated. */
 export const NIGHT_START_HOUR = 22;
+/** Earliest bed time the night picker accepts, for early sleepers. */
+export const NIGHT_EARLIEST_HOUR = 18;
 
 /**
  * Which absen screen should block the app right now, if any.

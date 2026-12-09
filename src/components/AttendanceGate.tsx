@@ -1,12 +1,16 @@
 /**
  * Attendance Gate Component
  * Full-screen blocking modal displayed in morning (from 04:00) and night (from 22:00)
- * prompting climbers to log their wake-up and bed-time attendance. The morning gate
- * lets them correct the actual wake time before it is stamped.
+ * prompting climbers to log their wake-up and bed-time attendance. Both gates let
+ * them correct the actual time before it is stamped.
  */
 
 import { useRef, useState, type ReactNode } from 'react';
-import { MORNING_START_HOUR, type AttendanceSlot } from '../game/attendance';
+import {
+  MORNING_START_HOUR,
+  NIGHT_EARLIEST_HOUR,
+  type AttendanceSlot,
+} from '../game/attendance';
 import { formatTanggalID, isoFromLocalTime, pad2, timeInputLabel } from '../utils/dates';
 import { showsStreak } from '../utils/streak';
 
@@ -14,7 +18,7 @@ interface Props {
   slot: AttendanceSlot;
   date: string;
   streak: number;
-  /** Morning passes the corrected wake time; night stamps "now". */
+  /** Receives the chosen wake or bed time; falls back to "now" when invalid. */
   onConfirm: (at?: string) => void;
 }
 
@@ -24,15 +28,18 @@ interface Props {
  */
 export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactNode {
   const morning = slot === 'morning';
-  const [wakeAt, setWakeAt] = useState(() => timeInputLabel(new Date()));
-  const wakeRef = useRef<HTMLInputElement>(null);
-  // Recomputed on render: the picker must never accept a future wake time.
-  const maxWake = timeInputLabel(new Date());
+  const [stampAt, setStampAt] = useState(() => timeInputLabel(new Date()));
+  const stampRef = useRef<HTMLInputElement>(null);
+  // Recomputed on render: the picker must never accept a future time.
+  const maxStamp = timeInputLabel(new Date());
+  const minHour = morning ? MORNING_START_HOUR : NIGHT_EARLIEST_HOUR;
+  const inputId = morning ? 'wake-time' : 'bed-time';
+  const hintId = morning ? 'wake-hint' : 'bed-hint';
 
   // The native time field only shows its clock affordance on hover in some
   // browsers, so an explicit Change button opens the picker for everyone.
   const openPicker = () => {
-    const el = wakeRef.current;
+    const el = stampRef.current;
     if (!el) return;
     const picker = el as HTMLInputElement & { showPicker?: () => void };
     try {
@@ -44,11 +51,7 @@ export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactN
   };
 
   const confirm = () => {
-    if (!morning) {
-      onConfirm();
-      return;
-    }
-    const picked = isoFromLocalTime(date, wakeAt);
+    const picked = isoFromLocalTime(date, stampAt);
     const nowIso = new Date().toISOString();
     onConfirm(picked && picked <= nowIso ? picked : nowIso);
   };
@@ -76,13 +79,13 @@ export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactN
         </p>
 
         <h1 className="mt-4 font-display text-5xl font-semibold leading-[1.05] tracking-tight">
-          {morning ? 'Morning, climber.' : 'Day logged.'}
+          {morning ? 'Morning, climber.' : 'Lights out, climber.'}
         </h1>
 
         <p className="mx-auto mt-4 max-w-sm text-[15px] leading-relaxed text-cream-200/75">
           {morning
             ? 'Sign the logbook before the climb. Pick when you actually got up — the day starts there.'
-            : 'Close the logbook before sleep. One tap ends the day.'}
+            : 'Close the logbook before sleep. Pick when you actually turned in.'}
         </p>
 
         <p className="mt-8 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-cream-100">
@@ -97,53 +100,50 @@ export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactN
             confirm();
           }}
         >
-          {morning ? (
-            <div className="mx-auto w-full max-w-[264px]">
-              <div className="flex items-center justify-between gap-3">
-                <label
-                  htmlFor="wake-time"
-                  className="section-title text-cream-200/60"
-                >
-                  Woke at
-                </label>
-                <button
-                  type="button"
-                  onClick={openPicker}
-                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-[11px] font-bold uppercase tracking-wide text-cream-100 transition-colors hover:border-white/25 hover:bg-white/15"
-                >
-                  <span aria-hidden="true" className="text-summit-500">
-                    ✎
-                  </span>
-                  Change
-                </button>
-              </div>
-
-              <input
-                id="wake-time"
-                ref={wakeRef}
-                type="time"
-                value={wakeAt}
-                onChange={(e) => setWakeAt(e.target.value)}
-                min={`${pad2(MORNING_START_HOUR)}:00`}
-                max={maxWake}
-                required
-                aria-describedby="wake-hint"
-                className="mt-1 w-full cursor-pointer appearance-none border-b-2 border-white/15 bg-transparent pb-2 pt-1 text-center font-display text-[2.5rem] font-semibold leading-none tabular-nums text-cream-50 transition-colors [color-scheme:dark] [&::-webkit-calendar-picker-indicator]:hidden hover:border-white/30 focus:border-summit-500 focus:outline-none"
-              />
-
-              <p
-                id="wake-hint"
-                className="mt-2.5 text-center text-[11px] leading-relaxed text-cream-200/55"
+          <div className="mx-auto w-full max-w-[264px]">
+            <div className="flex items-center justify-between gap-3">
+              <label htmlFor={inputId} className="section-title text-cream-200/60">
+                {morning ? 'Woke at' : 'Bed at'}
+              </label>
+              <button
+                type="button"
+                onClick={openPicker}
+                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-[11px] font-bold uppercase tracking-wide text-cream-100 transition-colors hover:border-white/25 hover:bg-white/15"
               >
-                Got up earlier? Tap the time or Change.
-              </p>
+                <span aria-hidden="true" className="text-summit-500">
+                  ✎
+                </span>
+                Change
+              </button>
             </div>
-          ) : null}
+
+            <input
+              id={inputId}
+              ref={stampRef}
+              type="time"
+              value={stampAt}
+              onChange={(e) => setStampAt(e.target.value)}
+              min={`${pad2(minHour)}:00`}
+              max={maxStamp}
+              required
+              aria-describedby={hintId}
+              className="mt-1 w-full cursor-pointer appearance-none border-b-2 border-white/15 bg-transparent pb-2 pt-1 text-center font-display text-[2.5rem] font-semibold leading-none tabular-nums text-cream-50 transition-colors [color-scheme:dark] [&::-webkit-calendar-picker-indicator]:hidden hover:border-white/30 focus:border-summit-500 focus:outline-none"
+            />
+
+            <p
+              id={hintId}
+              className="mt-2.5 text-center text-[11px] leading-relaxed text-cream-200/55"
+            >
+              {morning
+                ? 'Got up earlier? Tap the time or Change.'
+                : 'Turned in earlier? Tap the time or Change.'}
+            </p>
+          </div>
 
           <button
             type="submit"
             autoFocus
-            className={`${morning ? 'mt-5' : 'mt-8'} min-h-[56px] w-full rounded-2xl bg-summit-500 px-6 text-base font-bold text-pine-800 transition-colors hover:bg-summit-600`}
+            className="mt-5 min-h-[56px] w-full rounded-2xl bg-summit-500 px-6 text-base font-bold text-pine-800 transition-colors hover:bg-summit-600"
           >
             {morning ? "I'm awake — begin" : "I'm off to bed"}
           </button>

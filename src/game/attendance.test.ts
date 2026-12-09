@@ -11,7 +11,10 @@ import {
   attendanceFor,
   attendanceXp,
   clockLabel,
+  formatSleep,
   gateFor,
+  sleepForDate,
+  sleepMinutes,
   stampAttendance,
   toggleAttendance,
 } from './attendance';
@@ -122,6 +125,29 @@ describe('attendedDates', () => {
   it('includes only days with at least one slot', () => {
     const dates = attendedDates([day('2026-10-20', true, false), day('2026-10-19', false, false)]);
     expect(dates).toEqual(new Set(['2026-10-20']));
+  });
+});
+
+describe('sleep tracking', () => {
+  it('measures bed to next wake and formats it', () => {
+    expect(sleepMinutes(at(9, 23, 30), at(10, 7, 0))).toBe(450);
+    expect(formatSleep(450)).toBe('7h 30m');
+    expect(formatSleep(45)).toBe('45m');
+  });
+
+  it('rejects missing, reversed, or absurd spans', () => {
+    expect(sleepMinutes(undefined, at(10, 7, 0))).toBeNull();
+    expect(sleepMinutes(at(10, 7, 0), at(9, 23, 0))).toBeNull();
+    expect(sleepMinutes(at(9, 23, 0), at(11, 0, 0))).toBeNull();
+  });
+
+  it('pairs the previous night with the morning of a date', () => {
+    const list: Attendance[] = [
+      { date: '2026-11-18', morning: true, night: true, nightAt: at(18, 23, 10) },
+      { date: '2026-11-19', morning: true, night: false, morningAt: at(19, 6, 40) },
+    ];
+    expect(sleepForDate(list, '2026-11-19')).toBe(450);
+    expect(sleepForDate(list, '2026-11-20')).toBeNull();
   });
 });
 
