@@ -260,9 +260,23 @@ export function DataTools({ onResetDone }: { onResetDone: () => void }): ReactNo
         </div>
       ) : null}
 
-      <details className="mx-1 mt-2 rounded-xl border border-cream-200 bg-cream-100/60 dark:border-slate-700 dark:bg-slate-800/60">
-        <summary className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl px-3 text-sm font-medium text-ink-600 hover:bg-cream-200/60 dark:text-slate-300 dark:hover:bg-slate-700/60">
-          <span aria-hidden="true">📱</span> How to move my data to another device
+      <details className="group mx-1 mt-2 rounded-xl border border-cream-200 bg-cream-100/60 dark:border-slate-700 dark:bg-slate-800/60">
+        <summary className="flex min-h-[52px] cursor-pointer list-none items-center gap-2.5 rounded-xl px-3 text-sm font-medium text-ink-600 transition-colors hover:bg-cream-200/60 dark:text-slate-300 dark:hover:bg-slate-700/60 [&::-webkit-details-marker]:hidden">
+          <span aria-hidden="true" className="text-base">
+            📱
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block">How to move my data to another device</span>
+            <span className="mt-0.5 block text-[11px] font-normal text-slate-400">
+              Step-by-step guide
+            </span>
+          </span>
+          <span
+            aria-hidden="true"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cream-200 text-xs text-ink-600 transition-transform group-open:rotate-90 dark:bg-slate-700 dark:text-slate-200"
+          >
+            ▸
+          </span>
         </summary>
 
         <div className="px-3 pb-3 pt-1">
