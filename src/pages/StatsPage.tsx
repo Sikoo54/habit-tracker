@@ -9,6 +9,7 @@ import { AchievementsGrid } from '../components/AchievementsGrid';
 import { DayDetail } from '../components/DayDetail';
 import { EmptyState } from '../components/EmptyState';
 import { Heatmap } from '../components/Heatmap';
+import { SleepCard } from '../components/SleepCard';
 import { daysLeftInWeek, weeklyGoalSummary, weeklyGoals } from '../game/weeklyGoals';
 import type { GameStats } from '../hooks/useGame';
 import type { useAttendance } from '../hooks/useAttendance';
@@ -109,6 +110,17 @@ export function StatsPage({
     [habits, checkins, today],
   );
   const daysLeft = daysLeftInWeek(today);
+  const sleepSection = (
+    <section aria-label="Sleep" className={CARD_CLS}>
+      <SleepCard
+        attendance={attendanceApi.attendance}
+        habits={habits}
+        checkins={checkins}
+        today={today}
+        onSelectDay={setOpenDay}
+      />
+    </section>
+  );
 
   /** Hero panel: this week's rate plus the delta chip. */
   const hero = (rate: string, subtext: string, delta?: ReactNode): ReactNode => (
@@ -141,10 +153,8 @@ export function StatsPage({
   if (habits.length === 0) {
     return (
       <div className="mx-auto w-full max-w-3xl space-y-5">
-        {hero(
-          '—',
-          'Add a habit on the Today page first, then the charts will start filling in.',
-        )}
+        {hero('—', 'Add a habit on the Today page first, then the charts will start filling in.')}
+        {sleepSection}
         <section aria-label="Achievements" className={CARD_CLS}>
           <AchievementsGrid achievements={game.achievements} unlockedCount={game.unlockedCount} />
         </section>
@@ -198,7 +208,9 @@ export function StatsPage({
             const due = habitsOn(habits, date);
             const dueIds = new Set(due.map((h) => h.id));
             const done = new Set(
-              checkins.filter((c) => c.date === date && dueIds.has(c.habitId)).map((c) => c.habitId),
+              checkins
+                .filter((c) => c.date === date && dueIds.has(c.habitId))
+                .map((c) => c.habitId),
             ).size;
             const total = due.length;
             const capped = Math.min(done, total);
@@ -232,6 +244,8 @@ export function StatsPage({
           })}
         </ol>
       </section>
+
+      {sleepSection}
 
       {goals.length > 0 ? (
         <section aria-label="Weekly goals" className={CARD_CLS}>
