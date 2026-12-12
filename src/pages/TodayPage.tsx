@@ -26,6 +26,7 @@ import { MAX_ACTIVE_HABITS, type useHabits } from '../hooks/useHabits';
 import type { useTasks } from '../hooks/useTasks';
 import { habitsOn } from '../utils/checkins';
 import { addDays, formatTanggalID, startOfWeekMonday, todayKey } from '../utils/dates';
+import { sortByTime } from '../utils/habits';
 import { showsStreak, markStreakResetDismissed, readStreakResetDismissed } from '../utils/streak';
 
 function greeting(hour: number): string {
@@ -58,7 +59,6 @@ export function TodayPage({
   const today = todayKey();
   const weekMonday = startOfWeekMonday(today);
   const { habits, addHabit, updateHabit, archiveHabit, restoreHabit, removeHabit } = habitsApi;
-  const { moveHabit, reorderHabit } = habitsApi;
   const { quests, addTask, toggleTask, removeTask } = tasksApi;
   const { leftovers, bringLeftovers, dropLeftovers } = tasksApi;
   const { checkins, toggleCheckin, setCheckin, checkinFor, removeCheckinsForHabit } = checkinsApi;
@@ -78,7 +78,8 @@ export function TodayPage({
     removeCheckinsForHabit(id);
   };
 
-  const activeHabits = habits.filter((h) => h.active);
+  // Earliest clock time first; habits without a time keep their stored order at the bottom.
+  const activeHabits = sortByTime(habits.filter((h) => h.active));
   const archivedHabits = habits.filter((h) => h.archivedAt);
   const doneHabits = activeHabits.filter((h) => checkinFor(h.id, today));
   // The Daily Quest is the day: only habits move the trail and the headline.
@@ -263,7 +264,7 @@ export function TodayPage({
             />
           ) : (
             <ul className="mt-2 divide-y divide-cream-200 dark:divide-slate-800">
-              {activeHabits.map((h, index) => {
+              {activeHabits.map((h) => {
                 const c = checkinFor(h.id, today);
                 return (
                   <HabitCard
@@ -277,12 +278,6 @@ export function TodayPage({
                     onUpdate={(input) => updateHabit(h.id, input)}
                     onDelete={() => deleteHabit(h.id)}
                     onArchive={() => archiveHabit(h.id)}
-                    onOpenDetail={() => setDetailHabitId(h.id)}
-                    canMoveUp={index > 0}
-                    canMoveDown={index < activeHabits.length - 1}
-                    onMoveUp={() => moveHabit(h.id, -1)}
-                    onMoveDown={() => moveHabit(h.id, 1)}
-                    onDropHabit={(draggedId) => reorderHabit(draggedId, h.id)}
                   />
                 );
               })}

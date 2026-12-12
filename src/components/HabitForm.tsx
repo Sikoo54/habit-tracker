@@ -1,7 +1,7 @@
 /**
  * Habit Form Component
  * Expandable accordion form for creating new daily quest habits with a target,
- * cue trigger, and weekly goal frequency.
+ * cue trigger, and the clock time that sets its place on the board.
  */
 
 import { useState, type FormEvent, type ReactNode } from 'react';
@@ -17,12 +17,13 @@ export function HabitForm({ onAdd, disabled }: Props): ReactNode {
   const [name, setName] = useState('');
   const [full, setFull] = useState('');
   const [trigger, setTrigger] = useState('');
-  const [weeklyGoal, setWeeklyGoal] = useState(7);
+  const [time, setTime] = useState('07:00');
   const [error, setError] = useState<string | null>(null);
 
   const submit = (e: FormEvent): void => {
     e.preventDefault();
-    const res = onAdd({ name, fullVersion: full, trigger, weeklyGoal });
+    // New habits start without a weekly frequency goal; the clock time sets the slot.
+    const res = onAdd({ name, fullVersion: full, trigger, weeklyGoal: 0, time });
     if (!res.ok) {
       setError(res.reason ?? 'Could not add habit.');
       return;
@@ -30,7 +31,7 @@ export function HabitForm({ onAdd, disabled }: Props): ReactNode {
     setName('');
     setFull('');
     setTrigger('');
-    setWeeklyGoal(7);
+    setTime('07:00');
     setError(null);
   };
 
@@ -64,19 +65,19 @@ export function HabitForm({ onAdd, disabled }: Props): ReactNode {
             <input id="ht" value={trigger} onChange={(e) => setTrigger(e.target.value)} placeholder="e.g. After morning toothbrush" maxLength={80} className={inputCls} />
           </div>
           <div className="col-span-2">
-            <label htmlFor="hg" className="text-sm font-medium text-ink-600 dark:text-slate-300">
-              Weekly goal — times per week
+            <label htmlFor="htime" className="text-sm font-medium text-ink-600 dark:text-slate-300">
+              Time of day — when you plan to do it
             </label>
             <input
-              id="hg"
-              type="number"
-              min={0}
-              max={7}
-              value={weeklyGoal}
-              onChange={(e) => setWeeklyGoal(Number(e.target.value))}
+              id="htime"
+              type="time"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
               className={inputCls}
             />
-            <p className="mt-1 text-xs text-ink-500 dark:text-slate-400">0 = no weekly goal. 7 = every day.</p>
+            <p className="mt-1 text-xs text-ink-500 dark:text-slate-400">
+              The board sorts earliest first. Leave it empty to keep the habit at the bottom.
+            </p>
           </div>
         </div>
         {error ? (

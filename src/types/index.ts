@@ -25,6 +25,11 @@ export interface Habit {
   active: boolean;
   /** Target check-ins per week. 0 = no weekly goal. */
   weeklyGoal: number;
+  /**
+   * Preferred clock time as HH:MM (24-hour), which decides the board order.
+   * Missing or empty means the habit has no fixed time and sits at the bottom.
+   */
+  time?: string;
   createdAt: string; // ISO timestamp
   /**
    * Start of the current archive, or absent while active. Archived habits leave
@@ -44,6 +49,8 @@ export interface HabitInput {
   fullVersion: string;
   trigger: string;
   weeklyGoal: number;
+  /** Clock time as HH:MM; empty string keeps the habit unscheduled. */
+  time: string;
 }
 
 /** Daily task entity */

@@ -1,8 +1,8 @@
 /**
  * Habit Card Component
  * Interactive Main Quest row: one tap marks the habit done, with streak,
- * risk warning, weekly goal chip, and inline edit dialog. The menu offers
- * Edit, Archive, and Delete; archive keeps history, delete does not.
+ * risk warning, clock-time chip, weekly goal chip, and inline edit dialog. The
+ * menu offers Edit, Archive, and Delete; archive keeps history, delete does not.
  */
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -22,15 +22,6 @@ interface Props {
   onUpdate: (input: HabitInput) => { ok: boolean; reason?: string };
   onDelete: () => void;
   onArchive: () => void;
-  onOpenDetail: () => void;
-  /** False on the first row, where the habit cannot move up. */
-  canMoveUp: boolean;
-  /** False on the last row, where the habit cannot move down. */
-  canMoveDown: boolean;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
-  /** Receives the dragged habit id when another row is dropped here. */
-  onDropHabit: (draggedId: string) => void;
 }
 
 const inputCls =
@@ -47,24 +38,17 @@ export function HabitCard({
   onUpdate,
   onDelete,
   onArchive,
-  onOpenDetail,
-  canMoveUp,
-  canMoveDown,
-  onMoveUp,
-  onMoveDown,
-  onDropHabit,
 }: Props): ReactNode {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [confirming, setConfirming] = useState<'delete' | 'archive' | null>(null);
-  // Highlight while another row hovers over this one during a drag.
-  const [dragOver, setDragOver] = useState(false);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(habit.name);
   const [full, setFull] = useState(habit.fullVersion);
   const [trigger, setTrigger] = useState(habit.trigger);
   const [weeklyGoal, setWeeklyGoal] = useState(habit.weeklyGoal);
+  const [time, setTime] = useState(habit.time ?? '');
   const [error, setError] = useState<string | null>(null);
   // Only the plain fact: yesterday was missed. The reset story is not worth a line.
   const yesterdayMissed =
@@ -97,7 +81,7 @@ export function HabitCard({
 
   const submitEdit = (e: FormEvent): void => {
     e.preventDefault();
-    const res = onUpdate({ name, fullVersion: full, trigger, weeklyGoal });
+    const res = onUpdate({ name, fullVersion: full, trigger, weeklyGoal, time });
     if (!res.ok) {
       setError(res.reason ?? 'Could not save changes.');
       return;
@@ -113,6 +97,16 @@ export function HabitCard({
   ]
     .filter(Boolean)
     .join(' · ');
+
+  // Clock time is the board's sorting key, so it sits beside the name.
+  const timeChip = habit.time ? (
+    <span
+      className="shrink-0 rounded-full bg-sage-100 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-sage-700 dark:bg-emerald-950/50 dark:text-emerald-200"
+      title={`Scheduled for ${habit.time}`}
+    >
+      {habit.time}
+    </span>
+  ) : null;
 
   // The weekly goal lives on the meta line to keep the name roomy on narrow screens.
   const goalChip =
@@ -131,43 +125,8 @@ export function HabitCard({
     ) : null;
 
   return (
-    <li
-      // Desktop drag reorder; touch and keyboard use the menu actions below.
-      draggable={!editing}
-      onDragStart={(e) => {
-        e.dataTransfer.setData('text/plain', habit.id);
-        e.dataTransfer.effectAllowed = 'move';
-      }}
-      onDragOver={(e) => {
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-        setDragOver(true);
-      }}
-      onDragLeave={(e) => {
-        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
-        setDragOver(false);
-      }}
-      onDrop={(e) => {
-        e.preventDefault();
-        setDragOver(false);
-        const draggedId = e.dataTransfer.getData('text/plain');
-        if (draggedId && draggedId !== habit.id) onDropHabit(draggedId);
-      }}
-      onDragEnd={() => setDragOver(false)}
-      className={`py-2.5 ${
-        dragOver
-          ? 'rounded-xl bg-cream-100 ring-2 ring-sage-400 dark:bg-slate-800 dark:ring-emerald-500'
-          : ''
-      }`}
-    >
+    <li className="py-2.5">
       <div className="flex items-start gap-3">
-        <span
-          aria-hidden="true"
-          title="Drag to reorder"
-          className="mt-1.5 hidden cursor-grab select-none text-lg leading-none text-slate-300 active:cursor-grabbing md:block dark:text-slate-600"
-        >
-          ⠿
-        </span>
         <button
           type="button"
           onClick={onToggle}
@@ -183,22 +142,11 @@ export function HabitCard({
         </button>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline justify-between gap-2">
-            <button
-              type="button"
-              onClick={onOpenDetail}
-              aria-label={`View 30-day history for ${habit.name}`}
-              className={`group min-w-0 truncate text-left text-base font-semibold hover:underline hover:decoration-sage-500/50 hover:underline-offset-2 ${
-                checked ? 'text-slate-400 line-through' : 'text-slate-800 dark:text-slate-100'
-              }`}
+            <p
+              className={`truncate text-base font-semibold ${checked ? 'text-slate-400 line-through' : 'text-slate-800 dark:text-slate-100'}`}
             >
               {habit.name}
-              <span
-                aria-hidden="true"
-                className="ml-1 text-xs font-normal text-slate-400 group-hover:text-sage-600 dark:group-hover:text-emerald-300"
-              >
-                ›
-              </span>
-            </button>
+            </p>
             <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs tabular-nums">
               {checked ? (
                 <span className="font-extrabold text-amber-600 dark:text-amber-300">
@@ -207,8 +155,9 @@ export function HabitCard({
               ) : null}
             </span>
           </div>
-          {meta || goalChip ? (
+          {meta || goalChip || timeChip ? (
             <div className="mt-0.5 flex items-center gap-2">
+              {timeChip}
               {meta ? (
                 <p className="min-w-0 flex-1 truncate text-[13px] text-ink-500 dark:text-slate-400">
                   {meta}
@@ -267,6 +216,21 @@ export function HabitCard({
                 />
               </div>
               <div>
+                <label htmlFor={`eh-${habit.id}`} className="text-xs font-semibold text-ink-500">
+                  Time of day
+                </label>
+                <input
+                  id={`eh-${habit.id}`}
+                  type="time"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                  className={inputCls}
+                />
+                <p className="mt-1 text-[11px] text-ink-500 dark:text-slate-400">
+                  Sets the board order. Empty keeps it at the bottom.
+                </p>
+              </div>
+              <div>
                 <label htmlFor={`eg-${habit.id}`} className="text-xs font-semibold text-ink-500">
                   Weekly goal — times per week
                 </label>
@@ -321,33 +285,12 @@ export function HabitCard({
             <div className="absolute right-0 z-10 mt-1 w-32 overflow-hidden rounded-xl border border-cream-200 bg-cream-50 shadow-lg dark:border-slate-700 dark:bg-slate-800">
               <button
                 type="button"
-                disabled={!canMoveUp}
-                onClick={() => {
-                  onMoveUp();
-                  setMenuOpen(false);
-                }}
-                className="block min-h-[44px] w-full px-3 text-left text-sm hover:bg-cream-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent dark:hover:bg-slate-700 dark:disabled:hover:bg-transparent"
-              >
-                ↑ Move up
-              </button>
-              <button
-                type="button"
-                disabled={!canMoveDown}
-                onClick={() => {
-                  onMoveDown();
-                  setMenuOpen(false);
-                }}
-                className="block min-h-[44px] w-full px-3 text-left text-sm hover:bg-cream-100 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent dark:hover:bg-slate-700 dark:disabled:hover:bg-transparent"
-              >
-                ↓ Move down
-              </button>
-              <button
-                type="button"
                 onClick={() => {
                   setName(habit.name);
                   setFull(habit.fullVersion);
                   setTrigger(habit.trigger);
                   setWeeklyGoal(habit.weeklyGoal);
+                  setTime(habit.time ?? '');
                   setError(null);
                   setEditing(true);
                   setMenuOpen(false);

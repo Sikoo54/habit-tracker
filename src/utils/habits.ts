@@ -1,65 +1,46 @@
 /**
- * Habit Ordering Helpers
- * Pure functions that reorder the active habits on the daily board. Archived
- * habits keep their stored slot, and the array order itself is the saved order,
- * so no extra field or migration is needed.
+ * Habit Schedule Helpers
+ * Pure functions that clean a habit's clock time and put the daily board in
+ * chronological order, so the morning habit sits above the evening one.
  */
 
 import type { Habit } from '../types';
+import { pad2 } from './dates';
 
-/** Rebuilds the stored array with active habits following `order`. */
-function withActiveOrder(habits: Habit[], order: string[]): Habit[] {
-  const byId = new Map(habits.map((h) => [h.id, h]));
-  const result: Habit[] = [];
-  let next = 0;
-
-  for (const habit of habits) {
-    if (!habit.active) {
-      result.push(habit);
-      continue;
-    }
-    const id = order[next];
-    next += 1;
-    result.push((id ? byId.get(id) : undefined) ?? habit);
-  }
-
-  return result;
+/**
+ * Normalises a clock time to HH:MM (24-hour). Anything unreadable becomes '',
+ * which means unscheduled. Single-digit hours are padded, so '7:05' saves as
+ * '07:05' — convenient for hand-edited import files.
+ */
+export function cleanTime(value?: string): string {
+  const match = /^(\d{1,2}):(\d{2})$/.exec((value ?? '').trim());
+  if (!match) return '';
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 23 || minutes > 59) return '';
+  return `${pad2(hours)}:${pad2(minutes)}`;
 }
 
-/** Active habit ids in their stored order. */
-function activeIds(habits: Habit[]): string[] {
-  return habits.filter((h) => h.active).map((h) => h.id);
+/** Minutes since midnight, or null when the habit has no usable time. */
+function minutesOf(habit: Habit): number | null {
+  const time = cleanTime(habit.time);
+  if (!time) return null;
+  const [hours, minutes] = time.split(':');
+  return Number(hours) * 60 + Number(minutes);
 }
 
 /**
- * Moves one active habit a single slot up (-1) or down (1). Archived habits are
- * skipped when looking for the neighbour, so a step is always visible.
+ * Copy of the habits sorted by clock time, earliest first. Untimed habits keep
+ * their stored order after the timed ones, and `sort` is stable, so equal times
+ * keep the stored order too.
  */
-export function moveHabitBy(habits: Habit[], id: string, direction: -1 | 1): Habit[] {
-  const ids = activeIds(habits);
-  const from = ids.indexOf(id);
-  if (from < 0) return habits;
-
-  const to = from + direction;
-  const moving = ids[from];
-  const neighbour = ids[to];
-  if (!moving || !neighbour) return habits;
-
-  ids[to] = moving;
-  ids[from] = neighbour;
-  return withActiveOrder(habits, ids);
-}
-
-/** Drops a dragged active habit into the slot of the habit it landed on. */
-export function moveHabitTo(habits: Habit[], id: string, targetId: string): Habit[] {
-  if (id === targetId) return habits;
-
-  const ids = activeIds(habits);
-  const from = ids.indexOf(id);
-  const to = ids.indexOf(targetId);
-  if (from < 0 || to < 0) return habits;
-
-  ids.splice(from, 1);
-  ids.splice(to, 0, id);
-  return withActiveOrder(habits, ids);
+export function sortByTime(habits: Habit[]): Habit[] {
+  return [...habits].sort((a, b) => {
+    const left = minutesOf(a);
+    const right = minutesOf(b);
+    if (left === null && right === null) return 0;
+    if (left === null) return 1;
+    if (right === null) return -1;
+    return left - right;
+  });
 }

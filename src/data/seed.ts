@@ -19,6 +19,7 @@ export function seedHabits(): Habit[] {
       trigger: 'After morning toothbrush',
       active: true,
       weeklyGoal: 7,
+      time: '07:00',
       createdAt: now(),
     },
     {
@@ -28,6 +29,7 @@ export function seedHabits(): Habit[] {
       trigger: 'After lunch',
       active: true,
       weeklyGoal: 4,
+      time: '13:30',
       createdAt: now(),
     },
     {
@@ -37,6 +39,7 @@ export function seedHabits(): Habit[] {
       trigger: 'Before bed',
       active: true,
       weeklyGoal: 5,
+      time: '21:30',
       createdAt: now(),
     },
   ];

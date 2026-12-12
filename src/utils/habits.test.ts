@@ -1,68 +1,79 @@
 /**
- * Habit Ordering Test Suite
- * Verifies that active habits reorder predictably, archived habits keep their
- * stored slot, and edge moves leave the array untouched.
+ * Habit Schedule Test Suite
+ * Covers clock-time cleaning, chronological board order, and the rule that
+ * untimed habits keep their stored order at the bottom.
  */
 
 import { describe, expect, it } from 'vitest';
 import type { Habit } from '../types';
-import { moveHabitBy, moveHabitTo } from './habits';
+import { cleanTime, sortByTime } from './habits';
 
-/** Minimal habit fixture with a chosen active flag. */
-function habit(id: string, active = true): Habit {
+/** Minimal habit fixture with an optional clock time. */
+function habit(id: string, time?: string): Habit {
   return {
     id,
     name: id,
     fullVersion: id,
     trigger: '',
-    active,
+    active: true,
     weeklyGoal: 0,
+    ...(time ? { time } : {}),
     createdAt: '2026-01-01T00:00:00.000Z',
   };
 }
 
-/** Ids in stored order, so archive slots are visible too. */
+/** Ids in board order. */
 function ids(habits: Habit[]): string[] {
   return habits.map((h) => h.id);
 }
 
-describe('habit ordering', () => {
-  it('moves an active habit one slot down and up', () => {
-    const list = [habit('a'), habit('b'), habit('c')];
-    expect(ids(moveHabitBy(list, 'a', 1))).toEqual(['b', 'a', 'c']);
-    expect(ids(moveHabitBy(list, 'c', -1))).toEqual(['a', 'c', 'b']);
+describe('cleanTime', () => {
+  it('keeps a valid 24-hour time', () => {
+    expect(cleanTime('07:05')).toBe('07:05');
+    expect(cleanTime('23:59')).toBe('23:59');
+    expect(cleanTime('00:00')).toBe('00:00');
   });
 
-  it('skips archived habits when stepping', () => {
-    const list = [habit('a'), habit('b', false), habit('c')];
-    expect(ids(moveHabitBy(list, 'a', 1))).toEqual(['c', 'b', 'a']);
-    expect(ids(moveHabitBy(list, 'c', -1))).toEqual(['c', 'b', 'a']);
+  it('pads a single-digit hour and trims spaces', () => {
+    expect(cleanTime('7:05')).toBe('07:05');
+    expect(cleanTime(' 9:30 ')).toBe('09:30');
   });
 
-  it('leaves the list alone at the edges and for unknown ids', () => {
-    const list = [habit('a'), habit('b', false), habit('c')];
-    expect(moveHabitBy(list, 'a', -1)).toBe(list);
-    expect(moveHabitBy(list, 'c', 1)).toBe(list);
-    expect(moveHabitBy(list, 'missing', 1)).toBe(list);
+  it('rejects out-of-range and unreadable values', () => {
+    expect(cleanTime('24:00')).toBe('');
+    expect(cleanTime('12:60')).toBe('');
+    expect(cleanTime('noon')).toBe('');
+    expect(cleanTime('7')).toBe('');
+    expect(cleanTime('')).toBe('');
+    expect(cleanTime(undefined)).toBe('');
+  });
+});
+
+describe('sortByTime', () => {
+  it('orders habits from morning to night', () => {
+    const list = [habit('night', '21:30'), habit('morning', '06:30'), habit('noon', '13:00')];
+    expect(ids(sortByTime(list))).toEqual(['morning', 'noon', 'night']);
   });
 
-  it('drops a dragged habit into the target slot', () => {
-    const list = [habit('a'), habit('b'), habit('c')];
-    expect(ids(moveHabitTo(list, 'a', 'c'))).toEqual(['b', 'c', 'a']);
-    expect(ids(moveHabitTo(list, 'c', 'a'))).toEqual(['c', 'a', 'b']);
+  it('puts untimed habits last in their stored order', () => {
+    const list = [habit('untimed-a'), habit('evening', '19:00'), habit('untimed-b')];
+    expect(ids(sortByTime(list))).toEqual(['evening', 'untimed-a', 'untimed-b']);
   });
 
-  it('ignores self drops, archived targets, and unknown ids', () => {
-    const list = [habit('a'), habit('b', false), habit('c')];
-    expect(moveHabitTo(list, 'a', 'a')).toBe(list);
-    expect(moveHabitTo(list, 'a', 'b')).toBe(list);
-    expect(moveHabitTo(list, 'a', 'ghost')).toBe(list);
+  it('keeps the stored order for equal times', () => {
+    const list = [habit('first', '08:00'), habit('second', '08:00')];
+    expect(ids(sortByTime(list))).toEqual(['first', 'second']);
   });
 
-  it('keeps archived habits in their stored positions', () => {
-    const list = [habit('a'), habit('b', false), habit('c')];
-    const moved = moveHabitTo(list, 'c', 'a');
-    expect(ids(moved)).toEqual(['c', 'b', 'a']);
-    expect(moved[1]).toBe(list[1]);
+  it('treats an unreadable time as unscheduled', () => {
+    const list = [habit('broken', '8pm'), habit('timed', '07:00')];
+    expect(ids(sortByTime(list))).toEqual(['timed', 'broken']);
+  });
+
+  it('does not mutate the input array', () => {
+    const list = [habit('late', '22:00'), habit('early', '05:00')];
+    const sorted = sortByTime(list);
+    expect(ids(list)).toEqual(['late', 'early']);
+    expect(sorted).not.toBe(list);
   });
 });

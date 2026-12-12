@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { seedHabits } from '../data/seed';
 import type { Habit, HabitInput } from '../types';
 import { createId } from '../utils/dates';
-import { moveHabitBy, moveHabitTo } from '../utils/habits';
+import { cleanTime } from '../utils/habits';
 import { localStorageAdapter } from '../storage/localStorageAdapter';
 import { useStorage } from '../storage/StorageContext';
 
@@ -68,6 +68,7 @@ export function useHabits() {
         return { ok: false, reason: `Max ${MAX_ACTIVE_HABITS} active habits.` };
       }
       if (!input.name.trim()) return { ok: false, reason: 'Habit name is required.' };
+      const time = cleanTime(input.time);
       const h: Habit = {
         id: createId('habit'),
         name: input.name.trim(),
@@ -75,6 +76,7 @@ export function useHabits() {
         trigger: input.trigger.trim(),
         active: true,
         weeklyGoal: Math.max(0, Math.min(7, Math.round(input.weeklyGoal) || 0)),
+        ...(time ? { time } : {}),
         createdAt: new Date().toISOString(),
       };
       setHabits((prev) => [...prev, h]);
@@ -86,18 +88,22 @@ export function useHabits() {
   const updateHabit = useCallback(
     (id: string, input: HabitInput): { ok: boolean; reason?: string } => {
       if (!input.name.trim()) return { ok: false, reason: 'Habit name is required.' };
+      const time = cleanTime(input.time);
       setHabits((prev) =>
-        prev.map((h) =>
-          h.id === id
-            ? {
-                ...h,
-                name: input.name.trim(),
-                fullVersion: input.fullVersion.trim() || input.name.trim(),
-                trigger: input.trigger.trim(),
-                weeklyGoal: Math.max(0, Math.min(7, Math.round(input.weeklyGoal) || 0)),
-              }
-            : h,
-        ),
+        prev.map((h) => {
+          if (h.id !== id) return h;
+          const next: Habit = {
+            ...h,
+            name: input.name.trim(),
+            fullVersion: input.fullVersion.trim() || input.name.trim(),
+            trigger: input.trigger.trim(),
+            weeklyGoal: Math.max(0, Math.min(7, Math.round(input.weeklyGoal) || 0)),
+          };
+          // Clearing the picker removes the field, so the habit leaves the schedule.
+          if (time) next.time = time;
+          else delete next.time;
+          return next;
+        }),
       );
       return { ok: true };
     },
@@ -156,16 +162,6 @@ export function useHabits() {
     setHabits((prev) => prev.filter((h) => h.id !== id));
   }, []);
 
-  /** Nudges an active habit one slot up or down on the daily board. */
-  const moveHabit = useCallback((id: string, direction: -1 | 1) => {
-    setHabits((prev) => moveHabitBy(prev, id, direction));
-  }, []);
-
-  /** Drops a dragged habit into another habit's slot. */
-  const reorderHabit = useCallback((id: string, targetId: string) => {
-    setHabits((prev) => moveHabitTo(prev, id, targetId));
-  }, []);
-
   return {
     habits,
     loading,
@@ -174,8 +170,6 @@ export function useHabits() {
     archiveHabit,
     restoreHabit,
     removeHabit,
-    moveHabit,
-    reorderHabit,
     setHabits,
   };
 }
