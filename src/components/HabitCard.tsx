@@ -2,7 +2,8 @@
  * Habit Card Component
  * Interactive Main Quest row: one tap marks the habit done, with streak,
  * risk warning, clock-time chip, weekly goal chip, and inline edit dialog. The
- * menu offers Edit, Archive, and Delete; archive keeps history, delete does not.
+ * top unfinished row is flagged as the next quest; the menu offers Edit,
+ * Archive, and Delete; archive keeps history, delete does not.
  */
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -18,6 +19,8 @@ interface Props {
   weekMonday: string;
   todayKey: string;
   checked: boolean;
+  /** True for the first habit still unchecked today — the board's next quest. */
+  isNext: boolean;
   onToggle: () => void;
   onUpdate: (input: HabitInput) => { ok: boolean; reason?: string };
   onDelete: () => void;
@@ -34,6 +37,7 @@ export function HabitCard({
   weekMonday,
   todayKey,
   checked,
+  isNext,
   onToggle,
   onUpdate,
   onDelete,
@@ -125,7 +129,18 @@ export function HabitCard({
     ) : null;
 
   return (
-    <li className="py-2.5">
+    <li
+      className={
+        isNext
+          ? 'relative my-1 -mx-2 rounded-2xl border-l-[3px] border-l-sage-500 bg-gradient-to-r from-sage-100/90 via-sage-50/70 to-transparent py-2.5 pl-2.5 pr-2 dark:border-l-emerald-400 dark:from-emerald-950/50 dark:via-emerald-950/25 dark:to-transparent'
+          : 'py-2.5'
+      }
+    >
+      {isNext ? (
+        <p className="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-sage-700 dark:text-emerald-300">
+          <span aria-hidden="true">▸</span> Next quest
+        </p>
+      ) : null}
       <div className="flex items-start gap-3">
         <button
           type="button"

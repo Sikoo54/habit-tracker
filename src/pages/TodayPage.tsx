@@ -82,6 +82,8 @@ export function TodayPage({
   const activeHabits = sortByTime(habits.filter((h) => h.active));
   const archivedHabits = habits.filter((h) => h.archivedAt);
   const doneHabits = activeHabits.filter((h) => checkinFor(h.id, today));
+  // The first unfinished habit on the sorted board is the next quest to do.
+  const nextQuestId = activeHabits.find((h) => !checkinFor(h.id, today))?.id ?? null;
   // The Daily Quest is the day: only habits move the trail and the headline.
   const mainTotal = activeHabits.length;
   const mainDone = doneHabits.length;
@@ -274,6 +276,7 @@ export function TodayPage({
                     weekMonday={weekMonday}
                     todayKey={today}
                     checked={Boolean(c)}
+                    isNext={h.id === nextQuestId}
                     onToggle={() => toggleCheckin(h.id, today)}
                     onUpdate={(input) => updateHabit(h.id, input)}
                     onDelete={() => deleteHabit(h.id)}
