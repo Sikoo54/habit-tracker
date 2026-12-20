@@ -68,15 +68,26 @@ export function HabitForm({ onAdd, disabled }: Props): ReactNode {
             <label htmlFor="htime" className="text-sm font-medium text-ink-600 dark:text-slate-300">
               Time of day — when you plan to do it
             </label>
-            <input
-              id="htime"
-              type="time"
-              value={time}
-              onChange={(e) => setTime(e.target.value)}
-              className={inputCls}
-            />
+            <div className="mt-1 flex gap-2">
+              <input
+                id="htime"
+                type="time"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className={inputCls}
+              />
+              <button
+                type="button"
+                onClick={() => setTime('')}
+                disabled={time === ''}
+                aria-label="Clear time of day"
+                className="min-h-[44px] shrink-0 rounded-xl border border-cream-300 px-3 text-sm font-semibold text-ink-600 hover:bg-cream-200/60 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              >
+                Clear
+              </button>
+            </div>
             <p className="mt-1 text-xs text-ink-500 dark:text-slate-400">
-              The board sorts earliest first. Leave it empty to keep the habit at the bottom.
+              The board sorts earliest first. Clear the time to keep the habit at the bottom.
             </p>
           </div>
         </div>

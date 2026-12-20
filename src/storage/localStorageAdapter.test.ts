@@ -4,10 +4,11 @@
  * and export/import roundtrip integrity.
  */
 
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DECAY_KEY } from '../game/decay';
 import type { ExportPayload } from '../types';
 import { LocalStorageAdapter } from './localStorageAdapter';
+import { getStorageFailures, resetStorageHealth } from './storageHealth';
 
 /** All keys currently stored, for reset assertions. */
 function storageKeys(): string[] {
@@ -22,6 +23,20 @@ function storageKeys(): string[] {
 describe('LocalStorageAdapter', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    resetStorageHealth();
+  });
+
+  it('reports a failed write and clears it after a later successful save', async () => {
+    const a = new LocalStorageAdapter();
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota');
+    });
+    await a.saveHabits([]);
+    expect(getStorageFailures()).toEqual(['habittracker.v2.habits']);
+    spy.mockRestore();
+
+    await a.saveHabits([]);
+    expect(getStorageFailures()).toEqual([]);
   });
 
   it('save then read habits', async () => {

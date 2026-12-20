@@ -5,8 +5,11 @@
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useBackupDue } from '../hooks/useBackupDue';
 import type { PageKey } from '../types';
+import { backupLabel } from '../utils/backup';
 import { DataTools } from './DataTools';
+import { StorageWarning } from './StorageWarning';
 
 interface Props {
   page: PageKey;
@@ -91,18 +94,50 @@ const NAV_IDLE = 'text-ink-500 hover:bg-cream-200/50 dark:text-slate-400 dark:ho
 export function Layout({ page, onNavigate, dark, onToggleDark, hud, children }: Props): ReactNode {
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  const backup = useBackupDue();
 
+  // Drawer behavior: focus moves inside, Tab stays trapped, Escape closes, and
+  // focus returns to the settings button when the drawer unmounts.
   useEffect(() => {
     if (!open) return;
+    const previous = document.activeElement;
+    const trigger = triggerRef.current;
     closeRef.current?.focus();
+
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        return;
+      }
+      if (e.key !== 'Tab' || !drawerRef.current) return;
+      const selector =
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+      const focusables = Array.from(
+        drawerRef.current.querySelectorAll<HTMLElement>(selector),
+      ).filter((el) => el.tabIndex !== -1);
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (!first || !last) return;
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
+
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
+      const target =
+        previous instanceof HTMLElement && previous !== document.body ? previous : trigger;
+      target?.focus();
     };
   }, [open]);
 
@@ -113,13 +148,20 @@ export function Layout({ page, onNavigate, dark, onToggleDark, hud, children }: 
         <div className="grid min-h-[60px] w-full grid-cols-[auto_1fr_auto] items-center gap-2 px-4 max-md:px-3 max-md:py-2">
           <div className="flex items-center gap-1">
             <button
+              ref={triggerRef}
               type="button"
               onClick={() => setOpen(true)}
-              aria-label="Open settings"
+              aria-label={backup.due ? 'Open settings (backup due)' : 'Open settings'}
               aria-haspopup="dialog"
-              className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-xl hover:bg-cream-200/70 dark:hover:bg-slate-800"
+              className="relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-xl hover:bg-cream-200/70 dark:hover:bg-slate-800"
             >
               <span aria-hidden="true">☰</span>
+              {backup.due ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-amber-500 ring-2 ring-cream-100 dark:ring-slate-950"
+                />
+              ) : null}
             </button>
             <p className="flex items-center gap-1.5 text-lg font-extrabold tracking-tight">
               <span className="text-sage-600 dark:text-emerald-400">
@@ -196,7 +238,10 @@ export function Layout({ page, onNavigate, dark, onToggleDark, hud, children }: 
             onClick={() => setOpen(false)}
             className="absolute inset-0 h-full w-full cursor-default bg-black/40"
           />
-          <aside className="absolute left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto bg-cream-50 p-4 shadow-xl dark:bg-slate-800">
+          <aside
+            ref={drawerRef}
+            className="absolute left-0 top-0 flex h-full w-72 max-w-[85vw] flex-col overflow-y-auto bg-cream-50 p-4 shadow-xl dark:bg-slate-800"
+          >
             <div className="flex items-center justify-between">
               <p className="flex items-center gap-1.5 px-2 text-xl font-extrabold">
                 <span className="text-sage-600 dark:text-emerald-400">
@@ -241,7 +286,29 @@ export function Layout({ page, onNavigate, dark, onToggleDark, hud, children }: 
       ) : null}
 
       {/* Full-screen content */}
-      <main className="w-full px-6 py-6 pb-24 max-md:px-3 md:pb-6">{children}</main>
+      <main className="w-full px-6 py-6 pb-24 max-md:px-3 md:pb-6">
+        <StorageWarning />
+        {backup.due && !open ? (
+          <div
+            role="status"
+            className="mx-auto mb-4 flex max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100"
+          >
+            <span aria-hidden="true">⚠️</span>
+            <p className="min-w-0 flex-1">
+              <strong>{backupLabel(backup)}.</strong> Data lives only in this browser — export JSON
+              before a cleared browser wipes it.
+            </p>
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="min-h-[36px] rounded-lg border border-amber-300 px-3 text-xs font-semibold hover:bg-amber-100 dark:border-amber-800 dark:hover:bg-amber-900/60"
+            >
+              Open backup
+            </button>
+          </div>
+        ) : null}
+        {children}
+      </main>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { DECAY_KEY, type DecayLedger } from '../game/decay';
 import type { Attendance, Checkin, ExportPayload, Goal, Habit, Quote, Reflection, Task } from '../types';
 import { cleanTime } from '../utils/habits';
 import { previewImport } from './importPreview';
+import { reportStorageFailure, reportStorageSuccess } from './storageHealth';
 import type { StorageAdapter } from './types';
 import {
   validAttendance,
@@ -80,12 +81,14 @@ function readArray<T>(key: string, guard: (v: unknown) => v is T): T[] {
   }
 }
 
-/** Safely serializes and writes an array to localStorage */
+/** Safely serializes and writes an array to localStorage, flagging failures. */
 function writeArray(key: string, value: unknown[]): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(value));
+    reportStorageSuccess(key);
   } catch {
-    // Quota full / private mode: ignore silently, UI keeps running in-memory.
+    // Quota full / private mode: warn the UI and keep the in-memory session running.
+    reportStorageFailure(key);
   }
 }
 
@@ -101,13 +104,16 @@ function readDecay(): DecayLedger | undefined {
   }
 }
 
-/** Writes (or clears) the frost ledger. Failures are non-fatal. */
+/** Writes (or clears) the frost ledger. Failures are non-fatal but reported. */
 function writeDecay(ledger: DecayLedger | undefined): void {
+  const key = 'decay';
   try {
     if (ledger === undefined) window.localStorage.removeItem(DECAY_KEY);
     else window.localStorage.setItem(DECAY_KEY, JSON.stringify(ledger));
+    reportStorageSuccess(key);
   } catch {
-    // Quota full / private mode: keep the in-memory session running.
+    // Quota full / private mode: keep the in-memory session running and warn.
+    reportStorageFailure(key);
   }
 }
 

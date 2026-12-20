@@ -14,6 +14,9 @@ const BACKUP_KEY = 'habittracker.v2.lastBackup';
 /** Key holding the safety snapshot written before an import replaces data. */
 export const PRE_IMPORT_BACKUP_KEY = 'habittracker.v2.preImportBackup';
 
+/** Window event fired after a successful export, so the shell refreshes its nudge. */
+export const BACKUP_CHANGED_EVENT = 'habittracker:backup-changed';
+
 /** A backup older than this is considered stale. */
 export const BACKUP_STALE_DAYS = 30;
 
@@ -45,6 +48,7 @@ export function markBackedUp(now: Date = new Date()): void {
   } catch {
     // Private mode / quota: the nudge just keeps asking, which is safe.
   }
+  window.dispatchEvent(new Event(BACKUP_CHANGED_EVENT));
 }
 
 /** Compares the stored timestamp against `now` and decides whether to nag. */
