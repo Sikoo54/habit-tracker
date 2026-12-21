@@ -75,10 +75,18 @@ export function ReflectionPage({
   const [energy, setEnergy] = useState<number | null>(initial.energy);
   const [saved, setSaved] = useState(false);
   const [openDate, setOpenDate] = useState<string | null>(null);
+  const [editingDate, setEditingDate] = useState<string | null>(null);
+  const [editWentWell, setEditWentWell] = useState('');
+  const [editToImprove, setEditToImprove] = useState('');
+  const [editMood, setEditMood] = useState<number | null>(null);
+  const [editEnergy, setEditEnergy] = useState<number | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [editSavedDate, setEditSavedDate] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Reflection | null>(null);
   const hydrated = useRef(false);
 
   const hasContent = hasReflectionContent(wentWell, toImprove, mood, energy);
+  const editHasContent = hasReflectionContent(editWentWell, editToImprove, editMood, editEnergy);
 
   // Late storage reads: fill the form once, but never over a draft or typing.
   useEffect(() => {
@@ -106,6 +114,40 @@ export function ReflectionPage({
     window.setTimeout(() => setSaved(false), 2500);
   };
 
+  /** Opens a past tale for editing with its saved values loaded. */
+  const startEdit = (tale: Reflection): void => {
+    setEditingDate(tale.date);
+    setEditWentWell(tale.wentWell);
+    setEditToImprove(tale.toImprove);
+    setEditMood(tale.mood);
+    setEditEnergy(tale.energy);
+    setEditError(null);
+  };
+
+  /** Closes the past-tale editor without keeping unsaved changes. */
+  const cancelEdit = (): void => {
+    setEditingDate(null);
+    setEditError(null);
+  };
+
+  /** Saves an edited past tale in place, keeping its date and original id. */
+  const submitEdit = (e: FormEvent): void => {
+    e.preventDefault();
+    if (!editingDate) return;
+    if (!editHasContent) {
+      setEditError('Write a line or tap a score to save.');
+      return;
+    }
+    const savedDate = editingDate;
+    saveReflection(savedDate, editWentWell.trim(), editToImprove.trim(), editMood, editEnergy);
+    setEditingDate(null);
+    setEditError(null);
+    setEditSavedDate(savedDate);
+    window.setTimeout(() => {
+      setEditSavedDate((current) => (current === savedDate ? null : current));
+    }, 2500);
+  };
+
   /** Removes a tale and empties the form when it was today's. */
   const removeTale = (tale: Reflection): void => {
     deleteReflection(tale.id);
@@ -117,6 +159,7 @@ export function ReflectionPage({
       setSaved(false);
       clearReflectionDraft();
     }
+    if (editingDate === tale.date) cancelEdit();
     if (openDate === tale.date) setOpenDate(null);
     setDeleting(null);
   };
@@ -248,7 +291,10 @@ export function ReflectionPage({
                 <li key={r.id}>
                   <button
                     type="button"
-                    onClick={() => setOpenDate(open ? null : r.date)}
+                    onClick={() => {
+                      if (editingDate) cancelEdit();
+                      setOpenDate(open ? null : r.date);
+                    }}
                     aria-expanded={open}
                     className="flex min-h-[44px] w-full items-center justify-between gap-3 py-2.5 text-left font-medium"
                   >
@@ -265,25 +311,116 @@ export function ReflectionPage({
                   </button>
                   {open ? (
                     <div className="mb-3 rounded-2xl border border-dusk-200/60 bg-dusk-50/60 px-4 py-3 text-[15px] leading-relaxed dark:border-dusk-900/40 dark:bg-dusk-950/30">
-                      <p>
-                        <strong>Happened:</strong> {r.wentWell || '—'}
-                      </p>
-                      <p className="mt-1">
-                        <strong>To fix:</strong> {r.toImprove || '—'}
-                      </p>
-                      <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
-                        Mood: {r.mood ?? '—'} · Energy: {r.energy ?? '—'}
-                      </p>
-                      <div className="mt-3 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={() => setDeleting(r)}
-                          aria-label={`Delete tale from ${formatTanggalID(r.date)}`}
-                          className="min-h-[44px] rounded-lg border border-red-300 px-3 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
+                      {editingDate === r.date ? (
+                        <form
+                          onSubmit={submitEdit}
+                          aria-label={`Edit tale from ${formatTanggalID(r.date)}`}
+                          className="space-y-3"
                         >
-                          Delete tale
-                        </button>
-                      </div>
+                          <div>
+                            <label htmlFor={`ew-${r.id}`} className="block text-sm font-bold">
+                              What happened?
+                            </label>
+                            <textarea
+                              id={`ew-${r.id}`}
+                              value={editWentWell}
+                              onChange={(e) => setEditWentWell(e.target.value)}
+                              rows={3}
+                              maxLength={500}
+                              className={fieldCls}
+                            />
+                          </div>
+                          <div>
+                            <label htmlFor={`ei-${r.id}`} className="block text-sm font-bold">
+                              What do you want to fix tomorrow?
+                            </label>
+                            <textarea
+                              id={`ei-${r.id}`}
+                              value={editToImprove}
+                              onChange={(e) => setEditToImprove(e.target.value)}
+                              rows={3}
+                              maxLength={500}
+                              className={fieldCls}
+                            />
+                          </div>
+                          <div className="border-t border-dusk-200/60 pt-3 dark:border-dusk-900/40">
+                            <div className="grid grid-cols-2 gap-4 max-md:grid-cols-1">
+                              <ScorePicker label="Mood" value={editMood} onChange={setEditMood} />
+                              <ScorePicker
+                                label="Energy"
+                                value={editEnergy}
+                                onChange={setEditEnergy}
+                              />
+                            </div>
+                          </div>
+                          {editError ? (
+                            <p role="alert" className="text-sm text-amber-700 dark:text-amber-300">
+                              {editError}
+                            </p>
+                          ) : null}
+                          <div className="flex flex-wrap justify-end gap-2">
+                            <button
+                              type="button"
+                              onClick={cancelEdit}
+                              className="min-h-[44px] rounded-lg border border-cream-300 px-3 text-xs font-semibold hover:bg-cream-200/60 dark:border-slate-600 dark:hover:bg-slate-800"
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="submit"
+                              disabled={!editHasContent}
+                              className="min-h-[44px] rounded-lg bg-dusk-600 px-4 text-xs font-semibold text-white hover:bg-dusk-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-dusk-400 dark:text-slate-950 dark:hover:bg-dusk-300"
+                            >
+                              Save changes
+                            </button>
+                          </div>
+                        </form>
+                      ) : (
+                        <>
+                          <p>
+                            <strong>Happened:</strong> {r.wentWell || '—'}
+                          </p>
+                          <p className="mt-1">
+                            <strong>To fix:</strong> {r.toImprove || '—'}
+                          </p>
+                          <p className="mt-1 text-sm text-ink-500 dark:text-slate-400">
+                            Mood: {r.mood ?? '—'} · Energy: {r.energy ?? '—'}
+                            {r.updatedAt !== r.createdAt ? ' · edited' : ''}
+                          </p>
+                          {editSavedDate === r.date ? (
+                            <p
+                              role="status"
+                              className="mt-2 text-sm text-dusk-700 dark:text-dusk-300"
+                            >
+                              Tale updated. ✅
+                            </p>
+                          ) : null}
+                          <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
+                            {r.date !== today ? (
+                              <button
+                                type="button"
+                                onClick={() => startEdit(r)}
+                                aria-label={`Edit tale from ${formatTanggalID(r.date)}`}
+                                className="min-h-[44px] rounded-lg border border-dusk-300 px-3 text-xs font-semibold text-dusk-700 hover:bg-dusk-100/60 dark:border-dusk-800 dark:text-dusk-200 dark:hover:bg-dusk-900/40"
+                              >
+                                Edit tale
+                              </button>
+                            ) : (
+                              <span className="mr-auto text-[11px] text-ink-500 dark:text-slate-400">
+                                Today&rsquo;s tale — edit it in the form above.
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => setDeleting(r)}
+                              aria-label={`Delete tale from ${formatTanggalID(r.date)}`}
+                              className="min-h-[44px] rounded-lg border border-red-300 px-3 text-xs font-semibold text-red-700 hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
+                            >
+                              Delete tale
+                            </button>
+                          </div>
+                        </>
+                      )}
                     </div>
                   ) : null}
                 </li>
