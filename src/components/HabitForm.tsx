@@ -6,6 +6,7 @@
 
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { HabitInput } from '../types';
+import { openTimePicker } from '../utils/timePicker';
 
 interface Props {
   onAdd: (input: HabitInput) => { ok: boolean; reason?: string };
@@ -41,7 +42,10 @@ export function HabitForm({ onAdd, disabled }: Props): ReactNode {
   return (
     <details className="group rounded-2xl bg-sage-100/60 dark:bg-slate-800/60">
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold text-sage-700 dark:text-emerald-300 [&::-webkit-details-marker]:hidden">
-        <span aria-hidden="true" className="transition-transform group-open:rotate-45">＋</span> New habit
+        <span aria-hidden="true" className="transition-transform group-open:rotate-45">
+          ＋
+        </span>{' '}
+        New habit
         <span className="ml-auto text-xs font-normal text-slate-400">max 10 active</span>
       </summary>
       <form onSubmit={submit} aria-label="Add new habit" className="px-4 pb-4">
@@ -50,19 +54,40 @@ export function HabitForm({ onAdd, disabled }: Props): ReactNode {
             <label htmlFor="hn" className="text-sm font-medium text-ink-600 dark:text-slate-300">
               Habit name
             </label>
-            <input id="hn" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Reading" maxLength={60} className={inputCls} />
+            <input
+              id="hn"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Reading"
+              maxLength={60}
+              className={inputCls}
+            />
           </div>
           <div className="col-span-2">
             <label htmlFor="hf" className="text-sm font-medium text-ink-600 dark:text-slate-300">
               Target — what counts as done
             </label>
-            <input id="hf" value={full} onChange={(e) => setFull(e.target.value)} placeholder="e.g. Read 20 pages" maxLength={80} className={inputCls} />
+            <input
+              id="hf"
+              value={full}
+              onChange={(e) => setFull(e.target.value)}
+              placeholder="e.g. Read 20 pages"
+              maxLength={80}
+              className={inputCls}
+            />
           </div>
           <div className="col-span-2">
             <label htmlFor="ht" className="text-sm font-medium text-ink-600 dark:text-slate-300">
               Trigger (habit stacking)
             </label>
-            <input id="ht" value={trigger} onChange={(e) => setTrigger(e.target.value)} placeholder="e.g. After morning toothbrush" maxLength={80} className={inputCls} />
+            <input
+              id="ht"
+              value={trigger}
+              onChange={(e) => setTrigger(e.target.value)}
+              placeholder="e.g. After morning toothbrush"
+              maxLength={80}
+              className={inputCls}
+            />
           </div>
           <div className="col-span-2">
             <label htmlFor="htime" className="text-sm font-medium text-ink-600 dark:text-slate-300">
@@ -74,7 +99,8 @@ export function HabitForm({ onAdd, disabled }: Props): ReactNode {
                 type="time"
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
-                className={inputCls}
+                onClick={(e) => openTimePicker(e.currentTarget)}
+                className={`${inputCls} cursor-pointer`}
               />
               <button
                 type="button"

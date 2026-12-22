@@ -11,6 +11,7 @@ import { xpForCheckin } from '../game/xp';
 import { goalProgress } from '../game/weeklyGoals';
 import type { Checkin, Habit, HabitInput } from '../types';
 import { isStreakAtRisk } from '../utils/streak';
+import { openTimePicker } from '../utils/timePicker';
 import { ConfirmDialog } from './ConfirmDialog';
 
 interface Props {
@@ -239,7 +240,8 @@ export function HabitCard({
                   type="time"
                   value={time}
                   onChange={(e) => setTime(e.target.value)}
-                  className={inputCls}
+                  onClick={(e) => openTimePicker(e.currentTarget)}
+                  className={`${inputCls} cursor-pointer`}
                 />
                 <p className="mt-1 text-[11px] text-ink-500 dark:text-slate-400">
                   Sets the board order. Empty keeps it at the bottom.
