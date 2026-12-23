@@ -9,6 +9,7 @@ import { AchievementsGrid } from '../components/AchievementsGrid';
 import { DayDetail } from '../components/DayDetail';
 import { EmptyState } from '../components/EmptyState';
 import { Heatmap } from '../components/Heatmap';
+import { InsightsCard } from '../components/InsightsCard';
 import { SleepCard } from '../components/SleepCard';
 import { daysLeftInWeek, weeklyGoalSummary, weeklyGoals } from '../game/weeklyGoals';
 import type { GameStats } from '../hooks/useGame';
@@ -246,6 +247,10 @@ export function StatsPage({
       </section>
 
       {sleepSection}
+
+      <section aria-label="Insights" className={CARD_CLS}>
+        <InsightsCard habits={habits} checkins={checkins} today={today} />
+      </section>
 
       {goals.length > 0 ? (
         <section aria-label="Weekly goals" className={CARD_CLS}>
