@@ -18,6 +18,7 @@ import { useCheckins } from './hooks/useCheckins';
 import { useDarkMode } from './hooks/useDarkMode';
 import { useDecayLedger, useGameStats, useLevelUp } from './hooks/useGame';
 import { useGoals } from './hooks/useGoals';
+import { useHabitReminders } from './hooks/useHabitReminders';
 import { useHabits } from './hooks/useHabits';
 import { useQuotes } from './hooks/useQuotes';
 import { useReflections } from './hooks/useReflections';
@@ -72,6 +73,11 @@ function Shell({
   const attendanceApi = useAttendance();
   const goalsApi = useGoals();
   const quotesApi = useQuotes();
+  const habitReminders = useHabitReminders({
+    habits: habitsApi.habits,
+    checkins: checkinsApi.checkins,
+    today,
+  });
 
   // Storage readiness check across all domain collections
   const ready =
@@ -139,6 +145,8 @@ function Shell({
       onNavigate={onNavigate}
       dark={dark}
       onToggleDark={onToggleDark}
+      reminders={habitReminders.reminders}
+      onDismissReminders={habitReminders.dismiss}
       hud={
         <HudStats
           progress={game.progress}

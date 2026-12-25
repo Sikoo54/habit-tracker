@@ -61,6 +61,24 @@ export async function requestNotifications(): Promise<boolean> {
   }
 }
 
+/** Mirrors due habit reminders with system notification(s) when allowed. */
+export function notifyHabitReminders(items: readonly { name: string; time: string }[]): void {
+  if (!notificationsAllowed() || items.length === 0) return;
+  const first = items[0];
+  if (!first) return;
+  const title = items.length === 1 ? `Time for ${first.name}` : `${items.length} habits are due`;
+  const body = items.map((item) => `${item.time} ${item.name}`).join(' · ');
+  try {
+    new Notification(title, {
+      body,
+      icon: '/icons/pwa-192.png',
+      tag: 'habit-reminder',
+    });
+  } catch {
+    // Insecure origins can reject notifications; the banner and chime still work.
+  }
+}
+
 /** Mirrors the in-app alert with a system notification when allowed. */
 export function notifyIntervalEnd(finished: 'focus' | 'break'): void {
   if (!notificationsAllowed()) return;

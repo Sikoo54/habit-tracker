@@ -8,7 +8,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useBackupDue } from '../hooks/useBackupDue';
 import type { PageKey } from '../types';
 import { backupLabel } from '../utils/backup';
+import type { ReminderCandidate } from '../utils/reminders';
 import { DataTools } from './DataTools';
+import { HabitReminderToast } from './HabitReminderToast';
+import { ReminderSettings } from './ReminderSettings';
 import { StorageWarning } from './StorageWarning';
 
 interface Props {
@@ -16,6 +19,8 @@ interface Props {
   onNavigate: (p: PageKey) => void;
   dark: boolean;
   onToggleDark: () => void;
+  reminders: ReminderCandidate[];
+  onDismissReminders: () => void;
   hud: ReactNode;
   children: ReactNode;
 }
@@ -91,7 +96,16 @@ const NAV_ITEM = 'flex items-center justify-center gap-0.5 rounded-xl font-bold 
 const NAV_IDLE = 'text-ink-500 hover:bg-cream-200/50 dark:text-slate-400 dark:hover:bg-slate-900';
 
 /** Main layout shell wrapping all page routes with top nav and settings drawer */
-export function Layout({ page, onNavigate, dark, onToggleDark, hud, children }: Props): ReactNode {
+export function Layout({
+  page,
+  onNavigate,
+  dark,
+  onToggleDark,
+  reminders,
+  onDismissReminders,
+  hud,
+  children,
+}: Props): ReactNode {
   const [open, setOpen] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -231,7 +245,7 @@ export function Layout({ page, onNavigate, dark, onToggleDark, hud, children }: 
 
       {/* Settings drawer + backdrop */}
       {open ? (
-        <div className="fixed inset-0 z-40" role="dialog" aria-modal="true" aria-label="Settings">
+        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Settings">
           <button
             type="button"
             aria-label="Close settings"
@@ -260,7 +274,10 @@ export function Layout({ page, onNavigate, dark, onToggleDark, hud, children }: 
               </button>
             </div>
             <div className="mt-4">
-              <DataTools onResetDone={() => window.location.reload()} />
+              <ReminderSettings />
+              <div className="mt-4">
+                <DataTools onResetDone={() => window.location.reload()} />
+              </div>
             </div>
             <div className="flex-1" />
             <p className="px-2 pt-4 text-xs text-ink-500 dark:text-slate-400">
@@ -309,6 +326,15 @@ export function Layout({ page, onNavigate, dark, onToggleDark, hud, children }: 
         ) : null}
         {children}
       </main>
+
+      <HabitReminderToast
+        reminders={reminders}
+        onDismiss={onDismissReminders}
+        onOpenToday={() => {
+          onNavigate('today');
+          onDismissReminders();
+        }}
+      />
     </div>
   );
 }
