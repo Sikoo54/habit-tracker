@@ -4,7 +4,7 @@
  * cue trigger, and the clock time that sets its place on the board.
  */
 
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { HabitInput } from '../types';
 import { openTimePicker } from '../utils/timePicker';
 
@@ -15,6 +15,7 @@ interface Props {
 
 /** Form creating new habits following Atomic Habits cues and a single target */
 export function HabitForm({ onAdd, disabled }: Props): ReactNode {
+  const detailsRef = useRef<HTMLDetailsElement>(null);
   const [name, setName] = useState('');
   const [full, setFull] = useState('');
   const [trigger, setTrigger] = useState('');
@@ -34,13 +35,15 @@ export function HabitForm({ onAdd, disabled }: Props): ReactNode {
     setTrigger('');
     setTime('07:00');
     setError(null);
+    // Close the accordion so the freshly created habit card is immediately visible.
+    if (detailsRef.current) detailsRef.current.open = false;
   };
 
   const inputCls =
     'min-h-[44px] w-full rounded-xl border border-cream-200 bg-cream-50 px-3 text-slate-800 placeholder:text-slate-400 focus:border-sage-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
 
   return (
-    <details className="group rounded-2xl bg-sage-100/60 dark:bg-slate-800/60">
+    <details ref={detailsRef} className="group rounded-2xl bg-sage-100/60 dark:bg-slate-800/60">
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-4 py-3 font-semibold text-sage-700 dark:text-emerald-300 [&::-webkit-details-marker]:hidden">
         <span aria-hidden="true" className="transition-transform group-open:rotate-45">
           ＋
