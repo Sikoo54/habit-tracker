@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { xpForCheckin } from '../game/xp';
 import { goalProgress } from '../game/weeklyGoals';
 import type { Checkin, Habit, HabitInput } from '../types';
@@ -31,6 +32,16 @@ interface Props {
 const inputCls =
   'min-h-[44px] w-full rounded-xl border border-cream-200 bg-cream-50 px-3 text-slate-800 placeholder:text-slate-400 focus:border-sage-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100';
 
+/** Fixed viewport coordinates for the portalled options menu. */
+interface MenuPosition {
+  left: number;
+  top?: number;
+  bottom?: number;
+}
+
+const MENU_WIDTH = 128;
+const MENU_HEIGHT = 140;
+
 /** Individual habit list card item */
 export function HabitCard({
   habit,
@@ -45,7 +56,9 @@ export function HabitCard({
   onArchive,
 }: Props): ReactNode {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<MenuPosition | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuPanelRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [confirming, setConfirming] = useState<'delete' | 'archive' | null>(null);
   const [editing, setEditing] = useState(false);
@@ -68,20 +81,40 @@ export function HabitCard({
   useEffect(() => {
     if (!menuOpen) return;
     const onPointerDown = (e: PointerEvent): void => {
-      if (!menuRef.current?.contains(e.target as Node)) setMenuOpen(false);
+      const target = e.target as Node;
+      if (menuRef.current?.contains(target) || menuPanelRef.current?.contains(target)) return;
+      setMenuOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent): void => {
       if (e.key !== 'Escape') return;
       setMenuOpen(false);
       menuButtonRef.current?.focus();
     };
+    const closeOnMove = (): void => setMenuOpen(false);
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
+    window.addEventListener('resize', closeOnMove);
+    window.addEventListener('scroll', closeOnMove, true);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('resize', closeOnMove);
+      window.removeEventListener('scroll', closeOnMove, true);
     };
   }, [menuOpen]);
+
+  /** Places the menu near the trigger, flipping above when the bottom is tight. */
+  const openOptionsMenu = (): void => {
+    const rect = menuButtonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < MENU_HEIGHT + 12 && rect.top > spaceBelow;
+    const left = Math.max(8, Math.min(rect.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8));
+    setMenuPos(
+      openUp ? { left, bottom: window.innerHeight - rect.top + 4 } : { left, top: rect.bottom + 4 },
+    );
+    setMenuOpen(true);
+  };
 
   const submitEdit = (e: FormEvent): void => {
     e.preventDefault();
@@ -287,52 +320,69 @@ export function HabitCard({
           <button
             ref={menuButtonRef}
             type="button"
-            onClick={() => setMenuOpen((o) => !o)}
+            onClick={() => {
+              if (menuOpen) setMenuOpen(false);
+              else openOptionsMenu();
+            }}
             aria-label={`Options for ${habit.name}`}
             aria-expanded={menuOpen}
             className="flex min-h-[32px] min-w-[32px] items-center justify-center rounded-lg text-slate-300 hover:bg-cream-200 hover:text-ink-600 max-md:min-h-[44px] max-md:min-w-[44px] dark:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300"
           >
             ⋯
           </button>
-          {menuOpen ? (
-            <div className="absolute right-0 z-10 mt-1 w-32 overflow-hidden rounded-xl border border-cream-200 bg-cream-50 shadow-lg dark:border-slate-700 dark:bg-slate-800">
-              <button
-                type="button"
-                onClick={() => {
-                  setName(habit.name);
-                  setFull(habit.fullVersion);
-                  setTrigger(habit.trigger);
-                  setTime(habit.time ?? '');
-                  setError(null);
-                  setEditing(true);
-                  setMenuOpen(false);
-                }}
-                className="block min-h-[44px] w-full px-3 text-left text-sm hover:bg-cream-100 dark:hover:bg-slate-700"
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirming('archive');
-                  setMenuOpen(false);
-                }}
-                className="block min-h-[44px] w-full px-3 text-left text-sm text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950"
-              >
-                Archive
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirming('delete');
-                  setMenuOpen(false);
-                }}
-                className="block min-h-[44px] w-full border-t border-cream-200 px-3 text-left text-sm text-red-600 hover:bg-red-50 dark:border-slate-700 dark:text-red-300 dark:hover:bg-red-950"
-              >
-                Delete
-              </button>
-            </div>
-          ) : null}
+          {menuOpen && menuPos
+            ? createPortal(
+                <div
+                  ref={menuPanelRef}
+                  style={{
+                    position: 'fixed',
+                    left: menuPos.left,
+                    width: MENU_WIDTH,
+                    ...(menuPos.top !== undefined
+                      ? { top: menuPos.top }
+                      : { bottom: menuPos.bottom }),
+                  }}
+                  className="z-[60] overflow-hidden rounded-xl border border-cream-200 bg-cream-50 shadow-lg dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setName(habit.name);
+                      setFull(habit.fullVersion);
+                      setTrigger(habit.trigger);
+                      setTime(habit.time ?? '');
+                      setError(null);
+                      setEditing(true);
+                      setMenuOpen(false);
+                    }}
+                    className="block min-h-[44px] w-full px-3 text-left text-sm hover:bg-cream-100 dark:hover:bg-slate-700"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirming('archive');
+                      setMenuOpen(false);
+                    }}
+                    className="block min-h-[44px] w-full px-3 text-left text-sm text-amber-700 hover:bg-amber-50 dark:text-amber-300 dark:hover:bg-amber-950"
+                  >
+                    Archive
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirming('delete');
+                      setMenuOpen(false);
+                    }}
+                    className="block min-h-[44px] w-full border-t border-cream-200 px-3 text-left text-sm text-red-600 hover:bg-red-50 dark:border-slate-700 dark:text-red-300 dark:hover:bg-red-950"
+                  >
+                    Delete
+                  </button>
+                </div>,
+                document.body,
+              )
+            : null}
         </div>
       </div>
 
