@@ -52,7 +52,6 @@ export function HabitCard({
   const [name, setName] = useState(habit.name);
   const [full, setFull] = useState(habit.fullVersion);
   const [trigger, setTrigger] = useState(habit.trigger);
-  const [weeklyGoal, setWeeklyGoal] = useState(habit.weeklyGoal);
   const [time, setTime] = useState(habit.time ?? '');
   const [error, setError] = useState<string | null>(null);
   // Only the plain fact: yesterday was missed. The reset story is not worth a line.
@@ -86,7 +85,8 @@ export function HabitCard({
 
   const submitEdit = (e: FormEvent): void => {
     e.preventDefault();
-    const res = onUpdate({ name, fullVersion: full, trigger, weeklyGoal, time });
+    // Keep any legacy weekly goal untouched while editing the other fields.
+    const res = onUpdate({ name, fullVersion: full, trigger, weeklyGoal: habit.weeklyGoal, time });
     if (!res.ok) {
       setError(res.reason ?? 'Could not save changes.');
       return;
@@ -247,20 +247,6 @@ export function HabitCard({
                   Sets the board order. Empty keeps it at the bottom.
                 </p>
               </div>
-              <div>
-                <label htmlFor={`eg-${habit.id}`} className="text-xs font-semibold text-ink-500">
-                  Weekly goal — times per week
-                </label>
-                <input
-                  id={`eg-${habit.id}`}
-                  type="number"
-                  min={0}
-                  max={7}
-                  value={weeklyGoal}
-                  onChange={(e) => setWeeklyGoal(Number(e.target.value))}
-                  className={inputCls}
-                />
-              </div>
               {error ? (
                 <p role="alert" className="text-[13px] text-amber-700 dark:text-amber-300">
                   {error}
@@ -306,7 +292,6 @@ export function HabitCard({
                   setName(habit.name);
                   setFull(habit.fullVersion);
                   setTrigger(habit.trigger);
-                  setWeeklyGoal(habit.weeklyGoal);
                   setTime(habit.time ?? '');
                   setError(null);
                   setEditing(true);
