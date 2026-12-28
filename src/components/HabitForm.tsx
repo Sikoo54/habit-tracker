@@ -6,7 +6,7 @@
 
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { HabitInput } from '../types';
-import { openTimePicker } from '../utils/timePicker';
+import { TimeField } from './TimeField';
 
 interface Props {
   onAdd: (input: HabitInput) => { ok: boolean; reason?: string };
@@ -97,13 +97,12 @@ export function HabitForm({ onAdd, disabled }: Props): ReactNode {
               Time of day — when you plan to do it
             </label>
             <div className="mt-1 flex gap-2">
-              <input
+              <TimeField
                 id="htime"
-                type="time"
                 value={time}
-                onChange={(e) => setTime(e.target.value)}
-                onClick={(e) => openTimePicker(e.currentTarget)}
-                className={`${inputCls} cursor-pointer`}
+                onChange={setTime}
+                ariaLabel="Time of day"
+                className={`${inputCls} flex cursor-pointer items-center justify-between gap-2 text-left`}
               />
               <button
                 type="button"

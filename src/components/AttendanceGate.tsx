@@ -5,14 +5,11 @@
  * them correct the actual time before it is stamped.
  */
 
-import { useRef, useState, type ReactNode } from 'react';
-import {
-  MORNING_START_HOUR,
-  NIGHT_EARLIEST_HOUR,
-  type AttendanceSlot,
-} from '../game/attendance';
+import { useState, type ReactNode } from 'react';
+import { MORNING_START_HOUR, NIGHT_EARLIEST_HOUR, type AttendanceSlot } from '../game/attendance';
 import { formatTanggalID, isoFromLocalTime, pad2, timeInputLabel } from '../utils/dates';
 import { showsStreak } from '../utils/streak';
+import { TimeField } from './TimeField';
 
 interface Props {
   slot: AttendanceSlot;
@@ -29,26 +26,11 @@ interface Props {
 export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactNode {
   const morning = slot === 'morning';
   const [stampAt, setStampAt] = useState(() => timeInputLabel(new Date()));
-  const stampRef = useRef<HTMLInputElement>(null);
   // Recomputed on render: the picker must never accept a future time.
   const maxStamp = timeInputLabel(new Date());
   const minHour = morning ? MORNING_START_HOUR : NIGHT_EARLIEST_HOUR;
   const inputId = morning ? 'wake-time' : 'bed-time';
   const hintId = morning ? 'wake-hint' : 'bed-hint';
-
-  // The native time field only shows its clock affordance on hover in some
-  // browsers, so an explicit Change button opens the picker for everyone.
-  const openPicker = () => {
-    const el = stampRef.current;
-    if (!el) return;
-    const picker = el as HTMLInputElement & { showPicker?: () => void };
-    try {
-      if (picker.showPicker) picker.showPicker();
-      else el.focus();
-    } catch {
-      el.focus();
-    }
-  };
 
   const confirm = () => {
     const picked = isoFromLocalTime(date, stampAt);
@@ -90,7 +72,9 @@ export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactN
 
         <p className="mt-8 inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-semibold text-cream-100">
           <span aria-hidden="true">{showsStreak(streak) ? '🔥' : '✦'}</span>
-          {showsStreak(streak) ? `${streak}-day daily quest streak` : 'Daily habits build the streak'}
+          {showsStreak(streak)
+            ? `${streak}-day daily quest streak`
+            : 'Daily habits build the streak'}
         </p>
 
         <form
@@ -105,29 +89,22 @@ export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactN
               <label htmlFor={inputId} className="section-title text-cream-200/60">
                 {morning ? 'Woke at' : 'Bed at'}
               </label>
-              <button
-                type="button"
-                onClick={openPicker}
-                className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 text-[11px] font-bold uppercase tracking-wide text-cream-100 transition-colors hover:border-white/25 hover:bg-white/15"
+              <span
+                aria-hidden="true"
+                className="text-[11px] font-bold uppercase tracking-wide text-summit-500"
               >
-                <span aria-hidden="true" className="text-summit-500">
-                  ✎
-                </span>
-                Change
-              </button>
+                ✎ Tap time
+              </span>
             </div>
 
-            <input
+            <TimeField
               id={inputId}
-              ref={stampRef}
-              type="time"
               value={stampAt}
-              onChange={(e) => setStampAt(e.target.value)}
+              onChange={setStampAt}
               min={`${pad2(minHour)}:00`}
               max={maxStamp}
-              required
-              aria-describedby={hintId}
-              className="mt-1 w-full cursor-pointer appearance-none border-b-2 border-white/15 bg-transparent pb-2 pt-1 text-center font-display text-[2.5rem] font-semibold leading-none tabular-nums text-cream-50 transition-colors [color-scheme:dark] [&::-webkit-calendar-picker-indicator]:hidden hover:border-white/30 focus:border-summit-500 focus:outline-none"
+              ariaLabel={morning ? 'Wake time' : 'Bedtime'}
+              className="mt-1 flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap border-b-2 border-white/15 bg-transparent pb-2 pt-1 text-center font-display text-[2.25rem] font-semibold leading-none tabular-nums text-cream-50 transition-colors hover:border-white/30 focus:border-summit-500 focus:outline-none"
             />
 
             <p
@@ -135,8 +112,8 @@ export function AttendanceGate({ slot, date, streak, onConfirm }: Props): ReactN
               className="mt-2.5 text-center text-[11px] leading-relaxed text-cream-200/55"
             >
               {morning
-                ? 'Got up earlier? Tap the time or Change.'
-                : 'Turned in earlier? Tap the time or Change.'}
+                ? 'Got up earlier? Tap the time and pick AM or PM.'
+                : 'Turned in earlier? Tap the time and pick AM or PM.'}
             </p>
           </div>
 

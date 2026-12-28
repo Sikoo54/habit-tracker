@@ -11,8 +11,8 @@ import { xpForCheckin } from '../game/xp';
 import { goalProgress } from '../game/weeklyGoals';
 import type { Checkin, Habit, HabitInput } from '../types';
 import { isStreakAtRisk } from '../utils/streak';
-import { openTimePicker } from '../utils/timePicker';
 import { ConfirmDialog } from './ConfirmDialog';
+import { TimeField } from './TimeField';
 
 interface Props {
   habit: Habit;
@@ -235,14 +235,24 @@ export function HabitCard({
                 <label htmlFor={`eh-${habit.id}`} className="text-xs font-semibold text-ink-500">
                   Time of day
                 </label>
-                <input
-                  id={`eh-${habit.id}`}
-                  type="time"
-                  value={time}
-                  onChange={(e) => setTime(e.target.value)}
-                  onClick={(e) => openTimePicker(e.currentTarget)}
-                  className={`${inputCls} cursor-pointer`}
-                />
+                <div className="mt-1 flex gap-2">
+                  <TimeField
+                    id={`eh-${habit.id}`}
+                    value={time}
+                    onChange={setTime}
+                    ariaLabel="Time of day"
+                    className={`${inputCls} flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 text-left`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setTime('')}
+                    disabled={time === ''}
+                    aria-label="Clear time of day"
+                    className="min-h-[44px] shrink-0 rounded-xl border border-cream-300 px-3 text-sm font-semibold text-ink-600 hover:bg-cream-200/60 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    Clear
+                  </button>
+                </div>
                 <p className="mt-1 text-[11px] text-ink-500 dark:text-slate-400">
                   Sets the board order. Empty keeps it at the bottom.
                 </p>

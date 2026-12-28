@@ -24,6 +24,7 @@ import {
   timeInputLabel,
 } from '../utils/dates';
 import { daySummary } from '../utils/dayDetail';
+import { TimeField } from './TimeField';
 
 interface Props {
   date: string;
@@ -56,7 +57,7 @@ function TimeTile({
   onChange: (value: string) => void;
 }): ReactNode {
   return (
-    <label className="group block cursor-pointer rounded-2xl border border-cream-200 bg-cream-100/60 px-3 py-2.5 transition-colors hover:border-summit-500/50 focus-within:border-summit-500 dark:border-slate-700 dark:bg-slate-800/40">
+    <div className="group rounded-2xl border border-cream-200 bg-cream-100/60 px-3 py-2.5 transition-colors hover:border-summit-500/50 focus-within:border-summit-500 dark:border-slate-700 dark:bg-slate-800/40">
       <span className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[0.12em] text-ink-500 dark:text-slate-400">
         <span>
           <span aria-hidden="true" className="mr-1">
@@ -71,16 +72,16 @@ function TimeTile({
           ✎
         </span>
       </span>
-      <input
-        type="time"
+      <TimeField
         value={time}
         max={max}
-        onChange={(e) => onChange(e.target.value)}
-        aria-label={`${label} time`}
-        className="mt-1 w-full cursor-pointer bg-transparent font-display text-2xl font-semibold tabular-nums tracking-tight text-ink-700 [color-scheme:light] focus:outline-none dark:text-cream-50 dark:[color-scheme:dark]"
+        onChange={onChange}
+        ariaLabel={`${label} time`}
+        clearable
+        className="mt-1 flex min-h-[36px] w-full cursor-pointer items-center justify-between gap-2 bg-transparent text-left font-display text-2xl font-semibold tabular-nums tracking-tight text-ink-700 focus:outline-none dark:text-cream-50"
       />
       <span className="block text-[10px] font-medium leading-none text-slate-400">{dateLabel}</span>
-    </label>
+    </div>
   );
 }
 
