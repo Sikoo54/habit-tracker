@@ -14,7 +14,7 @@ const BACKUP_KEY = 'habittracker.v2.lastBackup';
 /** Key holding the safety snapshot written before an import replaces data. */
 export const PRE_IMPORT_BACKUP_KEY = 'habittracker.v2.preImportBackup';
 
-/** Window event fired after a successful export, so the shell refreshes its nudge. */
+/** Window event fired after a successful export so open views can refresh status. */
 export const BACKUP_CHANGED_EVENT = 'habittracker:backup-changed';
 
 /** A backup older than this is considered stale. */
