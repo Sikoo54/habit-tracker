@@ -73,8 +73,11 @@ export function FocusPage({
   const [focusId, setFocusId] = useState<string | null>(null);
   const [custom, setCustom] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
-  const focusTitle = custom ?? options.find((o) => o.id === focusId)?.title ?? options[0]?.title ?? '';
-  const selectedId = options.some((o) => o.id === focusId) ? (focusId ?? '') : (options[0]?.id ?? '');
+  const focusTitle =
+    custom ?? options.find((o) => o.id === focusId)?.title ?? options[0]?.title ?? '';
+  const selectedId = options.some((o) => o.id === focusId)
+    ? (focusId ?? '')
+    : (options[0]?.id ?? '');
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5">
@@ -162,10 +165,7 @@ export function FocusPage({
         )}
 
         <div className="mt-4 border-t border-cream-200 pt-4 dark:border-slate-800">
-          <label
-            htmlFor="focus-custom"
-            className="section-title text-ink-500 dark:text-slate-400"
-          >
+          <label htmlFor="focus-custom" className="section-title text-ink-500 dark:text-slate-400">
             Or a custom focus
           </label>
           {custom ? (
@@ -199,7 +199,7 @@ export function FocusPage({
                 id="focus-custom"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder="e.g. Read chapter 4, fix login bug…"
+                placeholder="Read chapter 4, fix login bug…"
                 maxLength={120}
                 className="min-h-[48px] flex-1 rounded-2xl border border-cream-200 bg-cream-50 px-4 text-[15px] placeholder:text-slate-400 focus:border-lagoon-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900"
               />

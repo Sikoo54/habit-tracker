@@ -66,7 +66,7 @@ export function HabitForm({ onAdd, disabled }: Props): ReactNode {
               id="hn"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Reading"
+              placeholder="Reading"
               maxLength={60}
               className={inputCls}
             />
@@ -79,7 +79,7 @@ export function HabitForm({ onAdd, disabled }: Props): ReactNode {
               id="hf"
               value={full}
               onChange={(e) => setFull(e.target.value)}
-              placeholder="e.g. Read 20 pages"
+              placeholder="Read 20 pages"
               maxLength={80}
               className={inputCls}
             />
@@ -92,7 +92,7 @@ export function HabitForm({ onAdd, disabled }: Props): ReactNode {
               id="ht"
               value={trigger}
               onChange={(e) => setTrigger(e.target.value)}
-              placeholder="e.g. After morning toothbrush"
+              placeholder="After morning toothbrush"
               maxLength={80}
               className={inputCls}
             />

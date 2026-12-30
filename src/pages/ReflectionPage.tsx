@@ -214,7 +214,7 @@ export function ReflectionPage({
             onChange={(e) => setWentWell(e.target.value)}
             rows={3}
             maxLength={500}
-            placeholder="e.g. Snoozed twice, still did the walk, skipped reading, felt flat after lunch…"
+            placeholder="Snoozed twice, still did the walk, skipped reading, felt flat after lunch…"
             className={fieldCls}
           />
           <label htmlFor="ri" className="mt-6 block text-lg font-bold">
@@ -226,7 +226,7 @@ export function ReflectionPage({
             onChange={(e) => setToImprove(e.target.value)}
             rows={3}
             maxLength={500}
-            placeholder="e.g. Leave the phone outside the bedroom at 10pm…"
+            placeholder="Leave the phone outside the bedroom at 10pm…"
             className={fieldCls}
           />
 
