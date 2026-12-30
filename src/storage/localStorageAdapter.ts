@@ -16,6 +16,7 @@ import type {
   Task,
 } from '../types';
 import { cleanTimes } from '../utils/habits';
+import { cleanSkipDates } from '../utils/skips';
 import { previewImport } from './importPreview';
 import { reportStorageFailure, reportStorageSuccess } from './storageHealth';
 import type { StorageAdapter } from './types';
@@ -62,6 +63,7 @@ function normalizeHabit(h: Habit): Habit {
         : undefined;
   // Older saves only carry `time`; promote it to the first slot. Corrupt times drop.
   const times = cleanTimes(h.times ?? (h.time ? [h.time] : []));
+  const skippedDates = cleanSkipDates(h.skippedDates);
   return {
     id: h.id,
     name: h.name,
@@ -70,6 +72,7 @@ function normalizeHabit(h: Habit): Habit {
     active: h.active,
     weeklyGoal: typeof h.weeklyGoal === 'number' ? h.weeklyGoal : 0,
     ...(times.length ? { times } : {}),
+    ...(skippedDates.length ? { skippedDates } : {}),
     createdAt: h.createdAt,
     ...(h.archivedAt ? { archivedAt: h.archivedAt } : {}),
     ...(archives ? { archives } : {}),

@@ -9,6 +9,7 @@ import { AttendanceGate } from './components/AttendanceGate';
 import { AchievementToast } from './components/AchievementToast';
 import { HudStats, LevelUpModal } from './components/Hud';
 import { Layout } from './components/Layout';
+import { TodayWithSkips } from './components/TodayWithSkips';
 import { gateFor } from './game/attendance';
 import { activeDates, lastActiveDate } from './game/dailyStreak';
 import { totalXp } from './game/xp';
@@ -27,7 +28,6 @@ import { FocusPage } from './pages/FocusPage';
 import { GoalsPage } from './pages/GoalsPage';
 import { ReflectionPage } from './pages/ReflectionPage';
 import { StatsPage } from './pages/StatsPage';
-import { TodayPage } from './pages/TodayPage';
 import { StorageContext } from './storage/StorageContext';
 import { localStorageAdapter } from './storage/localStorageAdapter';
 import type { PageKey } from './types';
@@ -158,7 +158,7 @@ function Shell({
     >
       {/* Route rendering based on active page state */}
       {page === 'today' ? (
-        <TodayPage
+        <TodayWithSkips
           key="today"
           habitsApi={habitsApi}
           tasksApi={tasksApi}

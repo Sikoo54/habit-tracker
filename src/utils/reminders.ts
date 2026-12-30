@@ -10,6 +10,7 @@ import type { Checkin, Habit } from '../types';
 import { habitsOn } from './checkins';
 import { toDateKey } from './dates';
 import { cleanTime, habitTimes } from './habits';
+import { isSkippedOn } from './skips';
 
 const SETTINGS_KEY = 'habittracker.v2.reminders';
 const FIRED_KEY = 'habittracker.v2.remindersFired';
@@ -49,8 +50,9 @@ export function reminderSlotKey(item: Pick<ReminderCandidate, 'habitId' | 'time'
  * Habits on today's board with an unchecked, due clock slot. A habit with two
  * slots reports its latest due slot at or before `now`; morning and evening
  * therefore nudge separately, and the next one stops once the habit is checked.
- * Past-due slots count too, so opening the app late still nudges once. Slots a
- * habit was created after today wait for tomorrow. Sorted by time, then name.
+ * Past-due slots count too, so opening the app late still nudges once. Habits
+ * skipped today stay quiet, and slots a habit was created after today wait for
+ * tomorrow. Sorted by time, then name.
  */
 export function dueHabitReminders(
   habits: Habit[],
@@ -62,7 +64,7 @@ export function dueHabitReminders(
   const currentMinutes = now.getHours() * 60 + now.getMinutes();
   const due: ReminderCandidate[] = [];
   for (const habit of habitsOn(habits, today)) {
-    if (done.has(habit.id)) continue;
+    if (done.has(habit.id) || isSkippedOn(habit, today)) continue;
     const created = new Date(habit.createdAt);
     const createdToday = !Number.isNaN(created.getTime()) && toDateKey(created) === today;
     const createdMinutes = createdToday ? created.getHours() * 60 + created.getMinutes() : -1;

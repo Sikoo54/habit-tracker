@@ -9,6 +9,7 @@ import { seedHabits } from '../data/seed';
 import type { Habit, HabitInput } from '../types';
 import { createId } from '../utils/dates';
 import { cleanTimes } from '../utils/habits';
+import { cleanSkipDates } from '../utils/skips';
 import { localStorageAdapter } from '../storage/localStorageAdapter';
 import { useStorage } from '../storage/StorageContext';
 
@@ -103,6 +104,11 @@ export function useHabits() {
           delete next.time;
           if (times.length) next.times = times;
           else delete next.times;
+          if (input.skippedDates !== undefined) {
+            const skippedDates = cleanSkipDates(input.skippedDates);
+            if (skippedDates.length) next.skippedDates = skippedDates;
+            else delete next.skippedDates;
+          }
           return next;
         }),
       );

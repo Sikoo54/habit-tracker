@@ -3,7 +3,7 @@
  * Interactive Main Quest row: one tap marks the habit done, with streak,
  * risk warning, clock-slot chips, weekly goal chip, and inline edit dialog. The
  * top unfinished row is flagged as the next quest; the menu offers Edit,
- * Archive, and Delete; archive keeps history, delete does not.
+ * Skip today, Archive, and Delete; archive keeps history, delete does not.
  */
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
@@ -41,7 +41,7 @@ interface MenuPosition {
 }
 
 const MENU_WIDTH = 128;
-const MENU_HEIGHT = 140;
+const MENU_HEIGHT = 184;
 
 /** Individual habit list card item */
 export function HabitCard({
@@ -135,6 +135,19 @@ export function HabitCard({
     }
     setError(null);
     setEditing(false);
+  };
+
+  /** Skips this habit for today only; the skipped panel offers Undo. */
+  const skipToday = (): void => {
+    onUpdate({
+      name: habit.name,
+      fullVersion: habit.fullVersion,
+      trigger: habit.trigger,
+      weeklyGoal: habit.weeklyGoal,
+      times: habitTimes(habit),
+      skippedDates: [...(habit.skippedDates ?? []), todayKey],
+    });
+    setMenuOpen(false);
   };
 
   // Target and trigger share one muted line so the row stays one glance tall.
@@ -414,6 +427,15 @@ export function HabitCard({
                   >
                     Edit
                   </button>
+                  {!checked ? (
+                    <button
+                      type="button"
+                      onClick={skipToday}
+                      className="block min-h-[44px] w-full px-3 text-left text-sm hover:bg-cream-100 dark:hover:bg-slate-700"
+                    >
+                      Skip today
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => {

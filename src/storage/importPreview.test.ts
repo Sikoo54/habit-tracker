@@ -145,6 +145,22 @@ describe('import preview', () => {
     expect(result.payload.habits[0]?.times).toEqual(['07:00', '21:00']);
   });
 
+  it('accepts skip dates and drops a malformed skip list', () => {
+    const result = previewImport(
+      payload({
+        habits: [
+          { ...habit('skipped'), skippedDates: ['2026-12-25'] },
+          { ...habit('broken-skip'), skippedDates: '2026-12-25' },
+        ],
+      }),
+    );
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.summary.habits).toBe(1);
+    expect(result.summary.skipped).toBe(1);
+    expect(result.payload.habits[0]?.skippedDates).toEqual(['2026-12-25']);
+  });
+
   it('treats missing attendance as empty but rejects a bad attendance value', () => {
     const raw = payload();
     delete raw.attendance;

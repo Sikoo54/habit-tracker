@@ -77,6 +77,32 @@ describe('LocalStorageAdapter', () => {
     expect(habit?.time).toBeUndefined();
   });
 
+  it('cleans skip dates and keeps them through export/import', async () => {
+    const a = new LocalStorageAdapter();
+    await a.saveHabits([
+      {
+        id: 'skipped',
+        name: 'Read',
+        fullVersion: 'Read 20 pages',
+        trigger: '',
+        active: true,
+        weeklyGoal: 0,
+        times: ['07:00'],
+        skippedDates: ['2026-12-25', 'bad', '2026-12-25'],
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+
+    const [habit] = await a.getHabits();
+    expect(habit?.skippedDates).toEqual(['2026-12-25']);
+
+    const dump = await a.exportAll();
+    await a.clearAll();
+    await a.importAll(dump);
+    const [restored] = await a.getHabits();
+    expect(restored?.skippedDates).toEqual(['2026-12-25']);
+  });
+
   it('sorts and de-duplicates up to two saved time slots', async () => {
     const a = new LocalStorageAdapter();
     await a.saveHabits([

@@ -32,6 +32,11 @@ export interface Habit {
   times?: string[];
   /** Legacy single clock time from older saves; read as the first slot. */
   time?: string;
+  /**
+   * Date keys (YYYY-MM-DD) where the user skipped this habit for that day.
+   * A skipped day is not a check-in and still counts as missed in stats.
+   */
+  skippedDates?: string[];
   createdAt: string; // ISO timestamp
   /**
    * Start of the current archive, or absent while active. Archived habits leave
@@ -53,6 +58,8 @@ export interface HabitInput {
   weeklyGoal: number;
   /** Up to two clock slots as HH:MM; an empty list keeps the habit unscheduled. */
   times: string[];
+  /** Optional skip-date overrides; omitted means keep the stored list unchanged. */
+  skippedDates?: string[];
 }
 
 /** Daily task entity */

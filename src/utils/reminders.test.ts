@@ -150,6 +150,21 @@ describe('dueHabitReminders', () => {
     expect(dueHabitReminders(flexible, done, '2026-12-25', at('21:00'))).toEqual([]);
   });
 
+  it('stays quiet for a habit skipped today and returns tomorrow', () => {
+    const skipped = [
+      habit('reading', {
+        name: 'Reading',
+        times: ['07:00', '21:00'],
+        skippedDates: ['2026-12-25'],
+      }),
+    ];
+    expect(dueHabitReminders(skipped, [], '2026-12-25', at('07:00'))).toEqual([]);
+    expect(dueHabitReminders(skipped, [], '2026-12-25', at('21:00'))).toEqual([]);
+    expect(dueHabitReminders(skipped, [], '2026-12-26', new Date(2026, 11, 26, 7, 0))).toEqual([
+      { habitId: 'reading', name: 'Reading', time: '07:00' },
+    ]);
+  });
+
   it('skips only the slot that passed before a habit was added today', () => {
     const added = [
       habit('reading', {

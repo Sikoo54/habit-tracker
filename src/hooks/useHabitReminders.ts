@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Checkin, Habit } from '../types';
 import { notifyHabitReminders, playAlarm, unlockAlarm } from '../utils/alarm';
+import { isSkippedOn } from '../utils/skips';
 import {
   dueHabitReminders,
   markReminderFired,
@@ -114,13 +115,17 @@ export function useHabitReminders({
     };
   }, [enabled, habits, checkins, today]);
 
-  // Remove fulfilled or archived habits from the stored card.
+  // Remove fulfilled, skipped, or archived habits from the stored card.
   useEffect(() => {
     setBanner((prev) => {
       if (prev.length === 0) return prev;
       const done = new Set(checkins.filter((c) => c.date === today).map((c) => c.habitId));
       const activeIds = new Set(habits.filter((h) => h.active).map((h) => h.id));
-      const next = prev.filter((item) => !done.has(item.habitId) && activeIds.has(item.habitId));
+      const skippedIds = new Set(habits.filter((h) => isSkippedOn(h, today)).map((h) => h.id));
+      const next = prev.filter(
+        (item) =>
+          !done.has(item.habitId) && activeIds.has(item.habitId) && !skippedIds.has(item.habitId),
+      );
       return next.length === prev.length ? prev : next;
     });
   }, [habits, checkins, today]);
@@ -129,8 +134,14 @@ export function useHabitReminders({
 
   const doneIds = new Set(checkins.filter((c) => c.date === today).map((c) => c.habitId));
   const activeIds = new Set(habits.filter((h) => h.active).map((h) => h.id));
+  const skippedIds = new Set(habits.filter((h) => isSkippedOn(h, today)).map((h) => h.id));
   const reminders = enabled
-    ? banner.filter((item) => !doneIds.has(item.habitId) && activeIds.has(item.habitId))
+    ? banner.filter(
+        (item) =>
+          !doneIds.has(item.habitId) &&
+          activeIds.has(item.habitId) &&
+          !skippedIds.has(item.habitId),
+      )
     : [];
 
   return { reminders, dismiss };
