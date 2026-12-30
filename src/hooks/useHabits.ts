@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { seedHabits } from '../data/seed';
 import type { Habit, HabitInput } from '../types';
 import { createId } from '../utils/dates';
-import { cleanTime } from '../utils/habits';
+import { cleanTimes } from '../utils/habits';
 import { localStorageAdapter } from '../storage/localStorageAdapter';
 import { useStorage } from '../storage/StorageContext';
 
@@ -68,7 +68,7 @@ export function useHabits() {
         return { ok: false, reason: `Max ${MAX_ACTIVE_HABITS} active habits.` };
       }
       if (!input.name.trim()) return { ok: false, reason: 'Habit name is required.' };
-      const time = cleanTime(input.time);
+      const times = cleanTimes(input.times);
       const h: Habit = {
         id: createId('habit'),
         name: input.name.trim(),
@@ -76,7 +76,7 @@ export function useHabits() {
         trigger: input.trigger.trim(),
         active: true,
         weeklyGoal: Math.max(0, Math.min(7, Math.round(input.weeklyGoal) || 0)),
-        ...(time ? { time } : {}),
+        ...(times.length ? { times } : {}),
         createdAt: new Date().toISOString(),
       };
       setHabits((prev) => [...prev, h]);
@@ -88,7 +88,7 @@ export function useHabits() {
   const updateHabit = useCallback(
     (id: string, input: HabitInput): { ok: boolean; reason?: string } => {
       if (!input.name.trim()) return { ok: false, reason: 'Habit name is required.' };
-      const time = cleanTime(input.time);
+      const times = cleanTimes(input.times);
       setHabits((prev) =>
         prev.map((h) => {
           if (h.id !== id) return h;
@@ -99,9 +99,10 @@ export function useHabits() {
             trigger: input.trigger.trim(),
             weeklyGoal: Math.max(0, Math.min(7, Math.round(input.weeklyGoal) || 0)),
           };
-          // Clearing the picker removes the field, so the habit leaves the schedule.
-          if (time) next.time = time;
-          else delete next.time;
+          // Clearing both pickers removes the schedule; legacy `time` is retired.
+          delete next.time;
+          if (times.length) next.times = times;
+          else delete next.times;
           return next;
         }),
       );

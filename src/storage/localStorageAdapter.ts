@@ -5,8 +5,17 @@
  */
 
 import { DECAY_KEY, type DecayLedger } from '../game/decay';
-import type { Attendance, Checkin, ExportPayload, Goal, Habit, Quote, Reflection, Task } from '../types';
-import { cleanTime } from '../utils/habits';
+import type {
+  Attendance,
+  Checkin,
+  ExportPayload,
+  Goal,
+  Habit,
+  Quote,
+  Reflection,
+  Task,
+} from '../types';
+import { cleanTimes } from '../utils/habits';
 import { previewImport } from './importPreview';
 import { reportStorageFailure, reportStorageSuccess } from './storageHealth';
 import type { StorageAdapter } from './types';
@@ -51,8 +60,8 @@ function normalizeHabit(h: Habit): Habit {
       : h.archivedAt
         ? [{ from: h.archivedAt }]
         : undefined;
-  // Older saves have no clock time; a corrupt one is dropped rather than shown.
-  const time = cleanTime(h.time);
+  // Older saves only carry `time`; promote it to the first slot. Corrupt times drop.
+  const times = cleanTimes(h.times ?? (h.time ? [h.time] : []));
   return {
     id: h.id,
     name: h.name,
@@ -60,7 +69,7 @@ function normalizeHabit(h: Habit): Habit {
     trigger: h.trigger,
     active: h.active,
     weeklyGoal: typeof h.weeklyGoal === 'number' ? h.weeklyGoal : 0,
-    ...(time ? { time } : {}),
+    ...(times.length ? { times } : {}),
     createdAt: h.createdAt,
     ...(h.archivedAt ? { archivedAt: h.archivedAt } : {}),
     ...(archives ? { archives } : {}),

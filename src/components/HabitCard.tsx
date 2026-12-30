@@ -1,7 +1,7 @@
 /**
  * Habit Card Component
  * Interactive Main Quest row: one tap marks the habit done, with streak,
- * risk warning, clock-time chip, weekly goal chip, and inline edit dialog. The
+ * risk warning, clock-slot chips, weekly goal chip, and inline edit dialog. The
  * top unfinished row is flagged as the next quest; the menu offers Edit,
  * Archive, and Delete; archive keeps history, delete does not.
  */
@@ -11,6 +11,7 @@ import { createPortal } from 'react-dom';
 import { xpForCheckin } from '../game/xp';
 import { goalProgress } from '../game/weeklyGoals';
 import type { Checkin, Habit, HabitInput } from '../types';
+import { habitTimes } from '../utils/habits';
 import { isStreakAtRisk } from '../utils/streak';
 import { ConfirmDialog } from './ConfirmDialog';
 import { TimeField } from './TimeField';
@@ -65,7 +66,9 @@ export function HabitCard({
   const [name, setName] = useState(habit.name);
   const [full, setFull] = useState(habit.fullVersion);
   const [trigger, setTrigger] = useState(habit.trigger);
-  const [time, setTime] = useState(habit.time ?? '');
+  const initialTimes = habitTimes(habit);
+  const [time1, setTime1] = useState(initialTimes[0] ?? '');
+  const [time2, setTime2] = useState(initialTimes[1] ?? '');
   const [error, setError] = useState<string | null>(null);
   // Only the plain fact: yesterday was missed. The reset story is not worth a line.
   const yesterdayMissed =
@@ -119,7 +122,13 @@ export function HabitCard({
   const submitEdit = (e: FormEvent): void => {
     e.preventDefault();
     // Keep any legacy weekly goal untouched while editing the other fields.
-    const res = onUpdate({ name, fullVersion: full, trigger, weeklyGoal: habit.weeklyGoal, time });
+    const res = onUpdate({
+      name,
+      fullVersion: full,
+      trigger,
+      weeklyGoal: habit.weeklyGoal,
+      times: [time1, time2],
+    });
     if (!res.ok) {
       setError(res.reason ?? 'Could not save changes.');
       return;
@@ -136,15 +145,22 @@ export function HabitCard({
     .filter(Boolean)
     .join(' · ');
 
-  // Clock time is the board's sorting key, so it sits beside the name.
-  const timeChip = habit.time ? (
-    <span
-      className="shrink-0 rounded-full bg-sage-100 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-sage-700 dark:bg-emerald-950/50 dark:text-emerald-200"
-      title={`Scheduled for ${habit.time}`}
-    >
-      {habit.time}
-    </span>
-  ) : null;
+  // Clock slots are the board's sorting keys, so they sit beside the name.
+  const scheduledTimes = habitTimes(habit);
+  const timeChip =
+    scheduledTimes.length > 0 ? (
+      <span className="flex shrink-0 items-center gap-1">
+        {scheduledTimes.map((time) => (
+          <span
+            key={time}
+            className="rounded-full bg-sage-100 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-sage-700 dark:bg-emerald-950/50 dark:text-emerald-200"
+            title={`Scheduled for ${time}`}
+          >
+            {time}
+          </span>
+        ))}
+      </span>
+    ) : null;
 
   // The weekly goal lives on the meta line to keep the name roomy on narrow screens.
   const goalChip =
@@ -264,32 +280,69 @@ export function HabitCard({
                   className={inputCls}
                 />
               </div>
-              <div>
-                <label htmlFor={`eh-${habit.id}`} className="text-xs font-semibold text-ink-500">
-                  Time of day
-                </label>
-                <div className="mt-1 flex gap-2">
-                  <TimeField
-                    id={`eh-${habit.id}`}
-                    value={time}
-                    onChange={setTime}
-                    ariaLabel="Time of day"
-                    className={`${inputCls} flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 text-left`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setTime('')}
-                    disabled={time === ''}
-                    aria-label="Clear time of day"
-                    className="min-h-[44px] shrink-0 rounded-xl border border-cream-300 px-3 text-sm font-semibold text-ink-600 hover:bg-cream-200/60 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    Clear
-                  </button>
+              <fieldset>
+                <legend className="text-xs font-semibold text-ink-500 dark:text-slate-400">
+                  Times of day — up to two slots
+                </legend>
+                <div className="mt-1 space-y-2">
+                  <div>
+                    <label
+                      htmlFor={`eh-${habit.id}-1`}
+                      className="text-[11px] font-semibold text-ink-500 dark:text-slate-400"
+                    >
+                      First time
+                    </label>
+                    <div className="mt-1 flex gap-2">
+                      <TimeField
+                        id={`eh-${habit.id}-1`}
+                        value={time1}
+                        onChange={setTime1}
+                        ariaLabel="First time of day"
+                        className={`${inputCls} flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 text-left`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setTime1('')}
+                        disabled={time1 === ''}
+                        aria-label="Clear first time of day"
+                        className="min-h-[44px] shrink-0 rounded-xl border border-cream-300 px-3 text-sm font-semibold text-ink-600 hover:bg-cream-200/60 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor={`eh-${habit.id}-2`}
+                      className="text-[11px] font-semibold text-ink-500 dark:text-slate-400"
+                    >
+                      Second time — optional
+                    </label>
+                    <div className="mt-1 flex gap-2">
+                      <TimeField
+                        id={`eh-${habit.id}-2`}
+                        value={time2}
+                        onChange={setTime2}
+                        ariaLabel="Second time of day"
+                        placeholder="Add a slot"
+                        className={`${inputCls} flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 text-left`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setTime2('')}
+                        disabled={time2 === ''}
+                        aria-label="Clear second time of day"
+                        className="min-h-[44px] shrink-0 rounded-xl border border-cream-300 px-3 text-sm font-semibold text-ink-600 hover:bg-cream-200/60 disabled:cursor-not-allowed disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
                 </div>
                 <p className="mt-1 text-[11px] text-ink-500 dark:text-slate-400">
-                  Sets the board order. Empty keeps it at the bottom.
+                  Reminders chime at each slot until done. Clear both to keep it at the bottom.
                 </p>
-              </div>
+              </fieldset>
               {error ? (
                 <p role="alert" className="text-[13px] text-amber-700 dark:text-amber-300">
                   {error}
@@ -350,7 +403,9 @@ export function HabitCard({
                       setName(habit.name);
                       setFull(habit.fullVersion);
                       setTrigger(habit.trigger);
-                      setTime(habit.time ?? '');
+                      const slots = habitTimes(habit);
+                      setTime1(slots[0] ?? '');
+                      setTime2(slots[1] ?? '');
                       setError(null);
                       setEditing(true);
                       setMenuOpen(false);

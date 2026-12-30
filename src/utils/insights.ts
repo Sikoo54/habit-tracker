@@ -7,7 +7,7 @@
 import type { Checkin, Habit } from '../types';
 import { habitsOn } from './checkins';
 import { addDays, pad2, parseDateKey } from './dates';
-import { cleanTime } from './habits';
+import { cleanTime, habitTimes } from './habits';
 
 /** Number of completed days analyzed for consistency and time-of-day patterns. */
 export const INSIGHT_DAYS = 30;
@@ -19,7 +19,7 @@ export const MIN_CONSISTENT_DUE = 3;
 export interface HabitPerformance {
   habitId: string;
   name: string;
-  /** Scheduled clock time (HH:MM) at save time, when the habit has one. */
+  /** First scheduled clock slot (HH:MM) at save time, when the habit has one. */
   time?: string;
   due: number;
   done: number;
@@ -117,7 +117,8 @@ export function habitPerformance(
   const byDay = buildByDay(checkins);
   const rows = new Map<string, HabitPerformance>();
   for (const h of habits) {
-    const time = cleanTime(h.time);
+    // Insights bucket each habit by its first slot as the main time of day.
+    const time = habitTimes(h)[0] ?? '';
     rows.set(h.id, {
       habitId: h.id,
       name: h.name,
@@ -191,8 +192,8 @@ export function timeBucketFor(time?: string): TimeBucketKey {
 
 /**
  * Aggregates habit performance into fixed parts of the day using each habit's
- * saved clock time. Buckets with no scheduled days still appear so the shape
- * of the day stays visible.
+ * first saved clock slot. Buckets with no scheduled days still appear so the
+ * shape of the day stays visible.
  */
 export function timeOfDayInsights(rows: HabitPerformance[]): TimeBucketInsight[] {
   const totals = new Map<TimeBucketKey, { due: number; done: number }>();

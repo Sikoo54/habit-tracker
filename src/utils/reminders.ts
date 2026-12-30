@@ -1,14 +1,15 @@
 /**
  * Habit Reminder Engine
- * Pure helpers deciding which scheduled habits are due for a reminder, plus
- * small persisted settings and a per-day log so each habit nudges only once.
+ * Pure helpers deciding which scheduled habit slots are due for a reminder,
+ * plus small persisted settings and a per-day slot log so morning and evening
+ * slots can each nudge once until the habit is checked in.
  */
 
 import { isRecord, isString } from '../storage/validation';
 import type { Checkin, Habit } from '../types';
 import { habitsOn } from './checkins';
 import { toDateKey } from './dates';
-import { cleanTime } from './habits';
+import { cleanTime, habitTimes } from './habits';
 
 const SETTINGS_KEY = 'habittracker.v2.reminders';
 const FIRED_KEY = 'habittracker.v2.remindersFired';
@@ -16,18 +17,19 @@ const FIRED_KEY = 'habittracker.v2.remindersFired';
 /** Window event fired when the reminder switch changes in settings. */
 export const REMINDERS_CHANGED_EVENT = 'habittracker:reminders-changed';
 
-/** One unchecked habit whose scheduled clock time has arrived. */
+/** One unchecked habit whose scheduled clock slot has arrived. */
 export interface ReminderCandidate {
   habitId: string;
   name: string;
-  /** Normalized HH:MM time that triggered the reminder. */
+  /** Normalized HH:MM slot that triggered the reminder. */
   time: string;
 }
 
-/** Habit ids already reminded on a given date, so reloads stay quiet. */
+/** Slot keys already reminded on a given date, so reloads stay quiet. */
 export interface ReminderLog {
   date: string;
-  habitIds: string[];
+  /** Unique keys such as `habitId@07:00` for slots already reminded. */
+  keys: string[];
 }
 
 /** Minutes since midnight for a valid HH:MM habit time, or null when unset. */
@@ -38,10 +40,17 @@ export function clockMinutes(time?: string): number | null {
   return (hours ?? 0) * 60 + (minutes ?? 0);
 }
 
+/** Stable per-slot key used to remember which reminder already fired today. */
+export function reminderSlotKey(item: Pick<ReminderCandidate, 'habitId' | 'time'>): string {
+  return `${item.habitId}@${item.time}`;
+}
+
 /**
- * Habits on today's board that have a clock time at or before `now` and are
- * still unchecked. Past-due habits count too, so opening the app late still
- * nudges once instead of staying silent. Sorted by time, then name.
+ * Habits on today's board with an unchecked, due clock slot. A habit with two
+ * slots reports its latest due slot at or before `now`; morning and evening
+ * therefore nudge separately, and the next one stops once the habit is checked.
+ * Past-due slots count too, so opening the app late still nudges once. Slots a
+ * habit was created after today wait for tomorrow. Sorted by time, then name.
  */
 export function dueHabitReminders(
   habits: Habit[],
@@ -54,20 +63,19 @@ export function dueHabitReminders(
   const due: ReminderCandidate[] = [];
   for (const habit of habitsOn(habits, today)) {
     if (done.has(habit.id)) continue;
-    const time = cleanTime(habit.time);
-    const minutes = clockMinutes(time);
-    if (!time || minutes === null || minutes > currentMinutes) continue;
-    // A habit created today after its own clock time waits for tomorrow instead
-    // of chiming the moment it is added.
     const created = new Date(habit.createdAt);
-    if (
-      !Number.isNaN(created.getTime()) &&
-      toDateKey(created) === today &&
-      created.getHours() * 60 + created.getMinutes() > minutes
-    ) {
-      continue;
+    const createdToday = !Number.isNaN(created.getTime()) && toDateKey(created) === today;
+    const createdMinutes = createdToday ? created.getHours() * 60 + created.getMinutes() : -1;
+    let latest: string | null = null;
+    for (const time of habitTimes(habit)) {
+      const minutes = clockMinutes(time);
+      if (minutes === null || minutes > currentMinutes) continue;
+      // A habit created today after its own clock time waits for tomorrow.
+      if (createdToday && createdMinutes > minutes) continue;
+      latest = time;
     }
-    due.push({ habitId: habit.id, name: habit.name, time });
+    if (!latest) continue;
+    due.push({ habitId: habit.id, name: habit.name, time: latest });
   }
   return due.sort((a, b) => a.time.localeCompare(b.time) || a.name.localeCompare(b.name));
 }
@@ -76,26 +84,24 @@ export function dueHabitReminders(
 export function readReminderFired(): ReminderLog {
   try {
     const raw = window.localStorage.getItem(FIRED_KEY);
-    if (!raw) return { date: '', habitIds: [] };
+    if (!raw) return { date: '', keys: [] };
     const parsed: unknown = JSON.parse(raw);
-    if (!isRecord(parsed) || !isString(parsed.date) || !Array.isArray(parsed.habitIds)) {
-      return { date: '', habitIds: [] };
+    if (!isRecord(parsed) || !isString(parsed.date) || !Array.isArray(parsed.keys)) {
+      return { date: '', keys: [] };
     }
-    return { date: parsed.date, habitIds: parsed.habitIds.filter(isString) };
+    return { date: parsed.date, keys: parsed.keys.filter(isString) };
   } catch {
-    return { date: '', habitIds: [] };
+    return { date: '', keys: [] };
   }
 }
 
-/** Marks habit ids as reminded for a date, merging with earlier reminders. */
-export function markReminderFired(date: string, habitIds: string[]): void {
+/** Marks slot keys as reminded for a date, merging with earlier reminders. */
+export function markReminderFired(date: string, keys: string[]): void {
   const previous = readReminderFired();
-  const ids =
-    previous.date === date
-      ? [...new Set([...previous.habitIds, ...habitIds])]
-      : [...new Set(habitIds)];
+  const merged =
+    previous.date === date ? [...new Set([...previous.keys, ...keys])] : [...new Set(keys)];
   try {
-    window.localStorage.setItem(FIRED_KEY, JSON.stringify({ date, habitIds: ids }));
+    window.localStorage.setItem(FIRED_KEY, JSON.stringify({ date, keys: merged }));
   } catch {
     // Storage full or blocked: the in-memory session still avoids repeat chimes.
   }

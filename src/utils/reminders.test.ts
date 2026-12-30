@@ -1,7 +1,7 @@
 /**
  * Habit Reminder Engine Test Suite
- * Verifies clock parsing, due candidate selection, per-day fired logs, and
- * the persisted reminder switch.
+ * Verifies clock parsing, multi-slot due selection, legacy time fallback,
+ * per-slot fired logs, and the persisted reminder switch.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,6 +12,7 @@ import {
   markReminderFired,
   readReminderFired,
   REMINDERS_CHANGED_EVENT,
+  reminderSlotKey,
   remindersEnabled,
   setRemindersEnabled,
 } from './reminders';
@@ -72,7 +73,7 @@ describe('dueHabitReminders', () => {
     }),
   ];
 
-  it('lists due unchecked habits sorted by time and name', () => {
+  it('lists due unchecked habits sorted by time and name, including legacy times', () => {
     const due = dueHabitReminders(habits, [], '2026-12-25', at('21:00'));
     expect(due.map((d) => d.habitId)).toEqual(['morning', 'evening']);
     expect(due[0]).toEqual({ habitId: 'morning', name: 'Morning', time: '07:00' });
@@ -127,28 +128,71 @@ describe('dueHabitReminders', () => {
       dueHabitReminders(addedLate, [], '2026-12-25', at('11:00')).map((d) => d.habitId),
     ).toEqual(['later']);
   });
+
+  it('reports the morning slot, then the evening slot, of a two-slot habit', () => {
+    const flexible = [habit('reading', { name: 'Reading', times: ['07:00', '21:00'] })];
+    expect(dueHabitReminders(flexible, [], '2026-12-25', at('06:59'))).toEqual([]);
+    expect(dueHabitReminders(flexible, [], '2026-12-25', at('07:00'))).toEqual([
+      { habitId: 'reading', name: 'Reading', time: '07:00' },
+    ]);
+    expect(dueHabitReminders(flexible, [], '2026-12-25', at('20:59'))).toEqual([
+      { habitId: 'reading', name: 'Reading', time: '07:00' },
+    ]);
+    expect(dueHabitReminders(flexible, [], '2026-12-25', at('21:00'))).toEqual([
+      { habitId: 'reading', name: 'Reading', time: '21:00' },
+    ]);
+  });
+
+  it('stops both slots once the habit is checked in', () => {
+    const flexible = [habit('reading', { name: 'Reading', times: ['07:00', '21:00'] })];
+    const done = [checkin('reading', '2026-12-25')];
+    expect(dueHabitReminders(flexible, done, '2026-12-25', at('07:00'))).toEqual([]);
+    expect(dueHabitReminders(flexible, done, '2026-12-25', at('21:00'))).toEqual([]);
+  });
+
+  it('skips only the slot that passed before a habit was added today', () => {
+    const added = [
+      habit('reading', {
+        name: 'Reading',
+        times: ['07:00', '21:00'],
+        createdAt: new Date(2026, 11, 25, 9, 0).toISOString(),
+      }),
+    ];
+    expect(dueHabitReminders(added, [], '2026-12-25', at('10:00'))).toEqual([]);
+    expect(dueHabitReminders(added, [], '2026-12-25', at('21:00'))).toEqual([
+      { habitId: 'reading', name: 'Reading', time: '21:00' },
+    ]);
+  });
 });
 
-describe('reminder fired log', () => {
+describe('reminder slot keys and fired log', () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
 
-  it('merges ids for the same date and resets on a new day', () => {
-    markReminderFired('2026-12-25', ['a', 'b']);
-    markReminderFired('2026-12-25', ['b', 'c']);
-    expect(readReminderFired()).toEqual({ date: '2026-12-25', habitIds: ['a', 'b', 'c'] });
+  it('builds distinct keys for two slots of the same habit', () => {
+    expect(reminderSlotKey({ habitId: 'read', time: '07:00' })).toBe('read@07:00');
+    expect(reminderSlotKey({ habitId: 'read', time: '21:00' })).toBe('read@21:00');
+  });
 
-    markReminderFired('2026-12-26', ['d']);
-    expect(readReminderFired()).toEqual({ date: '2026-12-26', habitIds: ['d'] });
+  it('merges keys for the same date and resets on a new day', () => {
+    markReminderFired('2026-12-25', ['a@07:00', 'b@08:00']);
+    markReminderFired('2026-12-25', ['a@07:00', 'a@21:00']);
+    expect(readReminderFired()).toEqual({
+      date: '2026-12-25',
+      keys: ['a@07:00', 'b@08:00', 'a@21:00'],
+    });
+
+    markReminderFired('2026-12-26', ['d@09:00']);
+    expect(readReminderFired()).toEqual({ date: '2026-12-26', keys: ['d@09:00'] });
   });
 
   it('treats corrupt stored logs as empty', () => {
     window.localStorage.setItem('habittracker.v2.remindersFired', 'not-json');
-    expect(readReminderFired()).toEqual({ date: '', habitIds: [] });
+    expect(readReminderFired()).toEqual({ date: '', keys: [] });
 
     window.localStorage.setItem('habittracker.v2.remindersFired', JSON.stringify({ date: 5 }));
-    expect(readReminderFired()).toEqual({ date: '', habitIds: [] });
+    expect(readReminderFired()).toEqual({ date: '', keys: [] });
   });
 });
 

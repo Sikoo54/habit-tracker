@@ -55,6 +55,47 @@ describe('LocalStorageAdapter', () => {
     expect(await a.getHabits()).toHaveLength(1);
   });
 
+  it('promotes a legacy single time into the first slot', async () => {
+    window.localStorage.setItem(
+      'habittracker.v2.habits',
+      JSON.stringify([
+        {
+          id: 'legacy-time',
+          name: 'Read',
+          fullVersion: 'Read 20 pages',
+          trigger: '',
+          active: true,
+          weeklyGoal: 0,
+          time: '7:05',
+          createdAt: '2026-01-01T00:00:00.000Z',
+        },
+      ]),
+    );
+    const a = new LocalStorageAdapter();
+    const [habit] = await a.getHabits();
+    expect(habit?.times).toEqual(['07:05']);
+    expect(habit?.time).toBeUndefined();
+  });
+
+  it('sorts and de-duplicates up to two saved time slots', async () => {
+    const a = new LocalStorageAdapter();
+    await a.saveHabits([
+      {
+        id: 'slots',
+        name: 'Read',
+        fullVersion: 'Read 20 pages',
+        trigger: '',
+        active: true,
+        weeklyGoal: 0,
+        times: ['21:00', '7:05', '21:00', '08:00'],
+        createdAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+    const [habit] = await a.getHabits();
+    expect(habit?.times).toEqual(['07:05', '08:00']);
+    expect(habit?.time).toBeUndefined();
+  });
+
   it('old habit without weeklyGoal defaults to 0', async () => {
     window.localStorage.setItem(
       'habittracker.v2.habits',

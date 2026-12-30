@@ -46,6 +46,7 @@ export function validHabit(v: unknown): v is Habit {
     isString(v.trigger) &&
     isBoolean(v.active) &&
     (v.weeklyGoal === undefined || typeof v.weeklyGoal === 'number') &&
+    (v.times === undefined || (Array.isArray(v.times) && v.times.every(isString))) &&
     (v.time === undefined || isString(v.time)) &&
     (v.archivedAt === undefined || isString(v.archivedAt)) &&
     (v.archives === undefined ||

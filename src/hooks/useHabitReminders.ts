@@ -1,7 +1,7 @@
 /**
  * Habit Reminders Hook
- * Polls scheduled habit times, fires one chime, browser notification, and
- * in-app reminder card per unchecked habit each day, and clears on completion.
+ * Polls scheduled habit slots, fires one chime, browser notification, and
+ * in-app reminder card per unchecked slot each day, and clears on completion.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -12,6 +12,7 @@ import {
   markReminderFired,
   readReminderFired,
   REMINDERS_CHANGED_EVENT,
+  reminderSlotKey,
   remindersEnabled,
   type ReminderCandidate,
 } from '../utils/reminders';
@@ -30,9 +31,9 @@ export function useHabitReminders({
 }): { reminders: ReminderCandidate[]; dismiss: () => void } {
   const [enabled, setEnabled] = useState(remindersEnabled);
   const [banner, setBanner] = useState<ReminderCandidate[]>([]);
-  const firedRef = useRef<{ date: string; ids: Set<string> }>({
+  const firedRef = useRef<{ date: string; keys: Set<string> }>({
     date: '',
-    ids: new Set(),
+    keys: new Set(),
   });
 
   // Follow the settings switch across the drawer and other tabs.
@@ -74,19 +75,17 @@ export function useHabitReminders({
       const due = dueHabitReminders(habits, checkins, today, now);
       if (due.length === 0) return;
       if (firedRef.current.date !== today) {
-        firedRef.current = { date: today, ids: new Set() };
+        firedRef.current = { date: today, keys: new Set() };
       }
       const log = readReminderFired();
       if (log.date === today) {
-        for (const id of log.habitIds) firedRef.current.ids.add(id);
+        for (const key of log.keys) firedRef.current.keys.add(key);
       }
-      const fresh = due.filter((item) => !firedRef.current.ids.has(item.habitId));
+      const fresh = due.filter((item) => !firedRef.current.keys.has(reminderSlotKey(item)));
       if (fresh.length === 0) return;
-      for (const item of fresh) firedRef.current.ids.add(item.habitId);
-      markReminderFired(
-        today,
-        fresh.map((item) => item.habitId),
-      );
+      const freshKeys = fresh.map(reminderSlotKey);
+      for (const key of freshKeys) firedRef.current.keys.add(key);
+      markReminderFired(today, freshKeys);
       playAlarm();
       notifyHabitReminders(fresh);
       setBanner((prev) => {

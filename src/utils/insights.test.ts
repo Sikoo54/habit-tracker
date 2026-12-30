@@ -64,14 +64,24 @@ describe('habitPerformance', () => {
     expect(byId.get('c')).toMatchObject({ due: 2, done: 1, missed: 1 });
   });
 
-  it('drops habits that were never due and keeps time and name', () => {
+  it('drops habits that were never due and keeps the first slot and name', () => {
     const habits = [
-      habit('scheduled', { name: 'Read', time: '07:05' }),
+      habit('scheduled', { name: 'Read', times: ['07:05', '21:00'] }),
       habit('future', { createdAt: localIso(2026, 9, 10) }),
     ];
     const rows = habitPerformance(habits, [], '2026-09-10', 3);
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ name: 'Read', time: '07:05', due: 3, done: 0 });
+  });
+
+  it('still reads the legacy single time as the first slot', () => {
+    const rows = habitPerformance(
+      [habit('legacy', { name: 'Old', time: '06:45' })],
+      [],
+      '2026-09-10',
+      3,
+    );
+    expect(rows[0]).toMatchObject({ name: 'Old', time: '06:45' });
   });
 });
 

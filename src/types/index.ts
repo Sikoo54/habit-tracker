@@ -26,9 +26,11 @@ export interface Habit {
   /** Target check-ins per week. 0 = no weekly goal. */
   weeklyGoal: number;
   /**
-   * Preferred clock time as HH:MM (24-hour), which decides the board order.
+   * Preferred clock slots as HH:MM (24-hour), earliest first, up to two.
    * Missing or empty means the habit has no fixed time and sits at the bottom.
    */
+  times?: string[];
+  /** Legacy single clock time from older saves; read as the first slot. */
   time?: string;
   createdAt: string; // ISO timestamp
   /**
@@ -49,8 +51,8 @@ export interface HabitInput {
   fullVersion: string;
   trigger: string;
   weeklyGoal: number;
-  /** Clock time as HH:MM; empty string keeps the habit unscheduled. */
-  time: string;
+  /** Up to two clock slots as HH:MM; an empty list keeps the habit unscheduled. */
+  times: string[];
 }
 
 /** Daily task entity */

@@ -19,7 +19,7 @@ export function seedHabits(): Habit[] {
       trigger: 'After morning toothbrush',
       active: true,
       weeklyGoal: 7,
-      time: '07:00',
+      times: ['07:00'],
       createdAt: now(),
     },
     {
@@ -29,7 +29,7 @@ export function seedHabits(): Habit[] {
       trigger: 'After lunch',
       active: true,
       weeklyGoal: 4,
-      time: '13:30',
+      times: ['13:30'],
       createdAt: now(),
     },
     {
@@ -39,7 +39,7 @@ export function seedHabits(): Habit[] {
       trigger: 'Before bed',
       active: true,
       weeklyGoal: 5,
-      time: '21:30',
+      times: ['21:30'],
       createdAt: now(),
     },
   ];
@@ -49,7 +49,21 @@ export function seedHabits(): Habit[] {
 export function seedTasks(): Task[] {
   const date = todayKey();
   return [
-    { id: 'seed_task_1', title: 'Finish the single most important work item', done: false, priority: false, date, createdAt: now() },
-    { id: 'seed_task_2', title: 'Tidy desk for 5 minutes', done: false, priority: false, date, createdAt: now() },
+    {
+      id: 'seed_task_1',
+      title: 'Finish the single most important work item',
+      done: false,
+      priority: false,
+      date,
+      createdAt: now(),
+    },
+    {
+      id: 'seed_task_2',
+      title: 'Tidy desk for 5 minutes',
+      done: false,
+      priority: false,
+      date,
+      createdAt: now(),
+    },
   ];
 }
