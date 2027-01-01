@@ -1,7 +1,7 @@
 /**
  * Habit Reminder Toast
  * Floating card shown when scheduled habits reach their clock time while still
- * unchecked; lists each due habit with its time and quick actions.
+ * unchecked; surfaces only the first due habit plus a count of the rest.
  */
 
 import type { ReactNode } from 'react';
@@ -15,7 +15,9 @@ interface Props {
 
 /** Top-right reminder card, dismissable and mobile friendly. */
 export function HabitReminderToast({ reminders, onDismiss, onOpenToday }: Props): ReactNode {
-  if (reminders.length === 0) return null;
+  const [first] = reminders;
+  if (!first) return null;
+  const more = reminders.length - 1;
 
   return (
     <div
@@ -34,19 +36,18 @@ export function HabitReminderToast({ reminders, onDismiss, onOpenToday }: Props)
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-800 dark:text-amber-200">
             Habit reminder
           </p>
-          <p className="mt-0.5 text-sm font-bold leading-tight">
-            {reminders.length === 1 ? 'Time for your habit' : `${reminders.length} habits are due`}
-          </p>
-          <ul className="mt-1.5 max-h-40 space-y-1 overflow-y-auto">
-            {reminders.map((item) => (
-              <li key={item.habitId} className="flex items-center gap-2 text-xs">
-                <span className="shrink-0 rounded-full bg-sage-100 px-1.5 py-0.5 font-semibold tabular-nums text-sage-700 dark:bg-emerald-950/60 dark:text-emerald-200">
-                  {item.time}
-                </span>
-                <span className="min-w-0 truncate font-medium">{item.name}</span>
-              </li>
-            ))}
-          </ul>
+          <p className="mt-0.5 text-sm font-bold leading-tight">Time for your habit</p>
+          <div className="mt-1.5 flex items-center gap-2 text-xs">
+            <span className="shrink-0 rounded-full bg-sage-100 px-1.5 py-0.5 font-semibold tabular-nums text-sage-700 dark:bg-emerald-950/60 dark:text-emerald-200">
+              {first.time}
+            </span>
+            <span className="min-w-0 truncate font-medium">{first.name}</span>
+          </div>
+          {more > 0 ? (
+            <p className="mt-1 text-[11px] text-ink-500 dark:text-slate-400">
+              +{more} more due today
+            </p>
+          ) : null}
           <div className="mt-2.5 flex gap-2">
             <button
               type="button"
